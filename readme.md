@@ -52,6 +52,7 @@
 | `wanxinp2p-account-service` | 统一账户服务：注册、短信验证码、按手机号查账户、登录等 |
 | `wanxinp2p-consumer-service` | 用户（C 端）服务：注册（与账户服务组成分布式事务）等 |
 | `wanxinp2p-uaa-service` | 统一认证授权服务：基于 Spring Authorization Server 签发 JWT，支持短信验证码扩展授权登录 |
+| `wanxinp2p-depository-agent-service` | 存管代理服务：对接银行存管系统，负责开户请求数据生成、回调验签等 |
 
 ## 环境依赖
 
@@ -61,3 +62,38 @@
 | Seata Server | 2.0.0 | 本地解压，注册到 Nacos |
 | MySQL | 8 | Docker |
 | Redis | 8.6-alpine | Docker |
+
+## 迁移升级记录
+
+> 本项目的技术栈升级与组件替换由 **deepseek小鲸鱼** 完成，记录如下。
+
+### 版本升级
+
+| 项目 | 升级前 | 升级后 |
+| --- | --- | --- |
+| JDK | 8 | 21（LTS） |
+| Spring Boot | 2.1.3 | 3.2.12 |
+| Spring Cloud | Greenwich | 2023.0.3 |
+| Spring Cloud Alibaba | —— | 2023.0.3.4 |
+| 命名空间 | javax.* | jakarta.* |
+
+### 组件替换
+
+| 原组件 | 替换为 | 说明 |
+| --- | --- | --- |
+| Eureka | Nacos | 注册中心 |
+| Apollo | Nacos | 配置中心 |
+| Zuul | Spring Cloud Gateway | 网关 |
+| springfox | springdoc-openapi | 接口文档 |
+| Ribbon | Spring Cloud LoadBalancer | 负载均衡 |
+| Hystrix | 移除 | 熔断降级 |
+| Hmily | Seata 2.0.0 | 分布式事务 |
+| 短信调用（OkHttp） | OpenFeign | 服务调用 |
+
+### 关键改造
+
+- **UAA 认证授权重构**：老版 `@EnableAuthorizationServer`（spring-security-oauth2 2.x + JWT）替换为 Spring Authorization Server 1.2.7，并自定义短信验证码扩展授权 `urn:wanxinp2p:oauth:grant-type:sms`，签发 RSA 签名 JWT（含 mobile、tenant_id 等自定义 claims）。
+- **网关资源服务器**：网关统一校验 JWT，放行登录/短信/注册等匿名接口，其余请求需携带有效令牌。
+- **分布式事务**：Seata 2.0.0（AT 模式）+ Nacos 注册，用户注册（Consumer 与 Account 双写）标注 `@GlobalTransactional`，各参与方库维护 `undo_log` 表。
+- **新增模块升级**：`wanxinp2p-depository-agent-service`（存管代理服务）同步升级到 Boot 3 + Nacos + springdoc + MyBatis-Plus 3.5.x，并补全缺失的 api 契约与 DTO。
+- **前端适配**：登录页由密码模式改为短信扩展授权，token 接口返回统一 `code/msg` 格式。

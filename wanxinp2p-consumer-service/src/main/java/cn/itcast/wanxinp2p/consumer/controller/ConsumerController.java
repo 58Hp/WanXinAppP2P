@@ -2,6 +2,8 @@ package cn.itcast.wanxinp2p.consumer.controller;
 
 import cn.itcast.wanxinp2p.api.consumer.ConsumerAPI;
 import cn.itcast.wanxinp2p.api.consumer.model.ConsumerRegisterDTO;
+import cn.itcast.wanxinp2p.api.consumer.model.ConsumerRequest;
+import cn.itcast.wanxinp2p.api.depository.model.GatewayRequest;
 import cn.itcast.wanxinp2p.common.domain.RestResponse;
 import cn.itcast.wanxinp2p.consumer.service.ConsumerService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -29,6 +31,16 @@ public class ConsumerController implements ConsumerAPI {
     public RestResponse register(@RequestBody ConsumerRegisterDTO consumerRegisterDTO) {
         consumerService.register(consumerRegisterDTO);
         return RestResponse.success();
+    }
+
+    @Override
+    @Operation(description = "生成开户请求数据",
+    parameters = {
+            @Parameter(name = "consumerRequest", description = "开户信息", required = true, schema = @Schema(implementation = ConsumerRequest.class))
+    })
+    @PostMapping("/my/consumers")
+    public RestResponse<GatewayRequest> createConsumer(ConsumerRequest consumerRequest) {
+        return consumerService.createConsumer(consumerRequest);
     }
 
 }
