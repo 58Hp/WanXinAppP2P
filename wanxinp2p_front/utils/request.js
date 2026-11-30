@@ -9,14 +9,8 @@ const FileServiceUrl = 'http://127.0.0.1:56082/farming'
 // 参数： url:请求地址  param：请求参数  method：请求方式 callBack：回调函数
 function request({url='', params={}, method='GET'}) {
 
-    let token = "";
 
-    uni.getStorage({
-        key: 'access_token',
-        success: function(res) {
-            token = res.data
-        }
-    });
+    const token = uni.getStorageSync('access_token') || '';
 
     let state = token === "" ? true : false
 
