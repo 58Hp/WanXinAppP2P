@@ -29,7 +29,7 @@ public class DepositoryAgentController implements DepositoryAgentApi {
             @Parameter(name = "consumerRequest", description = "开户信息", required = true, schema = @Schema(implementation = ConsumerRequest.class))
     })
     @PostMapping("/l/consumers")
-    public RestResponse<GatewayRequest> createConsumer(@RequestBody ConsumerRequest  consumerRequest) {
+    public RestResponse<GatewayRequest> createConsumer(@RequestBody ConsumerRequest consumerRequest) {
         return RestResponse.success(depositoryRecordService.createConsumer(consumerRequest));
     }
 }

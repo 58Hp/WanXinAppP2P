@@ -7,10 +7,10 @@ import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 
-@FeignClient(value = "depository-agent-service")
+@FeignClient(value = "depository-agent-service", path = "/depository-agent")
 public interface DepositoryAgentApiAgent {
 
-    @PostMapping("/depository-agent/l/consumers")
+    @PostMapping("/l/consumers")
     RestResponse<GatewayRequest> createConsumer(@RequestBody ConsumerRequest consumerRequest);
 
 }

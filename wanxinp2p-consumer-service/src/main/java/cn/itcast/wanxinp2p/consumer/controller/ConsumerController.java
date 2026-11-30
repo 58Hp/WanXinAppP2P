@@ -39,7 +39,7 @@ public class ConsumerController implements ConsumerAPI {
             @Parameter(name = "consumerRequest", description = "开户信息", required = true, schema = @Schema(implementation = ConsumerRequest.class))
     })
     @PostMapping("/my/consumers")
-    public RestResponse<GatewayRequest> createConsumer(ConsumerRequest consumerRequest) {
+    public RestResponse<GatewayRequest> createConsumer(@RequestBody ConsumerRequest consumerRequest) {
         return consumerService.createConsumer(consumerRequest);
     }
 
