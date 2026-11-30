@@ -1,8 +1,10 @@
 package cn.itcast.wanxinp2p.uaa.oauth2;
 
 import cn.itcast.wanxinp2p.api.account.model.AccountDTO;
+import cn.itcast.wanxinp2p.api.consumer.model.ConsumerRegisterDTO;
 import cn.itcast.wanxinp2p.common.domain.RestResponse;
 import cn.itcast.wanxinp2p.uaa.agent.AccountApiAgent;
+import cn.itcast.wanxinp2p.uaa.agent.ConsumerApiAgent;
 import cn.itcast.wanxinp2p.uaa.domain.SmsCodeAuthenticationToken;
 import cn.itcast.wanxinp2p.uaa.domain.UnifiedUserDetails;
 import org.springframework.security.authentication.AuthenticationProvider;
@@ -40,13 +42,16 @@ public class SmsCodeAuthenticationProvider implements AuthenticationProvider {
     private static final String ERROR_URI = "https://datatracker.ietf.org/doc/html/rfc6749#section-5.2";
 
     private final AccountApiAgent accountApiAgent;
+    private final ConsumerApiAgent consumerApiAgent;
     private final OAuth2AuthorizationService authorizationService;
     private final OAuth2TokenGenerator<? extends OAuth2Token> tokenGenerator;
 
     public SmsCodeAuthenticationProvider(AccountApiAgent accountApiAgent,
+                                         ConsumerApiAgent consumerApiAgent,
                                          OAuth2AuthorizationService authorizationService,
                                          OAuth2TokenGenerator<? extends OAuth2Token> tokenGenerator) {
         this.accountApiAgent = accountApiAgent;
+        this.consumerApiAgent = consumerApiAgent;
         this.authorizationService = authorizationService;
         this.tokenGenerator = tokenGenerator;
     }
@@ -59,7 +64,29 @@ public class SmsCodeAuthenticationProvider implements AuthenticationProvider {
                 getAuthenticatedClientElseThrowInvalidClient(smsAuthentication);
         RegisteredClient registeredClient = clientPrincipal.getRegisteredClient();
 
-        // 查询账户（判断账号是否存在；验证码校验已由前端通过 checkMobile 完成）
+        // 1. 服务端强制校验短信验证码（防止绕过前端直接换 token）
+        String key = (String) smsAuthentication.getAdditionalParameters().get("key");
+        RestResponse<Integer> checkResult = accountApiAgent.checkMobile(
+                smsAuthentication.getMobile(), key, smsAuthentication.getCode());
+        if (checkResult.getCode() != 0) {
+            throw new OAuth2AuthenticationException(new OAuth2Error(OAuth2ErrorCodes.INVALID_GRANT,
+                    "短信验证码校验失败", ERROR_URI));
+        }
+
+        // 2. 未注册则自动注册（验证码已通过校验）
+        if (checkResult.getResult() != null && checkResult.getResult() == 0) {
+            ConsumerRegisterDTO registerDTO = new ConsumerRegisterDTO();
+            registerDTO.setUsername(smsAuthentication.getMobile());
+            registerDTO.setMobile(smsAuthentication.getMobile());
+            registerDTO.setPassword(smsAuthentication.getMobile());
+            RestResponse registerResult = consumerApiAgent.register(registerDTO);
+            if (registerResult.getCode() != 0) {
+                throw new OAuth2AuthenticationException(new OAuth2Error(OAuth2ErrorCodes.INVALID_GRANT,
+                        "自动注册失败", ERROR_URI));
+            }
+        }
+
+        // 3. 查询账户
         RestResponse<AccountDTO> accountResult = accountApiAgent.getAccountByMobile(smsAuthentication.getMobile());
         if (accountResult.getCode() != 0 || accountResult.getResult() == null) {
             throw new OAuth2AuthenticationException(new OAuth2Error(OAuth2ErrorCodes.INVALID_GRANT,

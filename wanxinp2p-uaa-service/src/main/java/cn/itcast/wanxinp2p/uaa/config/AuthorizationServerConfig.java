@@ -2,6 +2,7 @@ package cn.itcast.wanxinp2p.uaa.config;
 
 import cn.itcast.wanxinp2p.common.domain.RestResponse;
 import cn.itcast.wanxinp2p.uaa.agent.AccountApiAgent;
+import cn.itcast.wanxinp2p.uaa.agent.ConsumerApiAgent;
 import cn.itcast.wanxinp2p.uaa.domain.SmsCodeAuthenticationToken;
 import cn.itcast.wanxinp2p.uaa.domain.UnifiedUserDetails;
 import cn.itcast.wanxinp2p.uaa.oauth2.SmsCodeAuthenticationConverter;
@@ -166,9 +167,10 @@ public class AuthorizationServerConfig {
     @Bean
     public SmsCodeAuthenticationProvider smsCodeAuthenticationProvider(
             AccountApiAgent accountApiAgent,
+            ConsumerApiAgent consumerApiAgent,
             OAuth2AuthorizationService authorizationService,
             OAuth2TokenGenerator<OAuth2Token> tokenGenerator) {
-        return new SmsCodeAuthenticationProvider(accountApiAgent, authorizationService, tokenGenerator);
+        return new SmsCodeAuthenticationProvider(accountApiAgent, consumerApiAgent, authorizationService, tokenGenerator);
     }
 
     /**

@@ -19,6 +19,14 @@ public interface AccountApiAgent {
     RestResponse<AccountDTO> getAccountByMobile(@PathVariable("mobile") String mobile);
 
     /**
+     * 校验手机号和验证码（短信验证码登录前必须先校验，服务端强制校验）
+     */
+    @GetMapping("/mobiles/{mobile}/key/{key}/code/{code}")
+    RestResponse<Integer> checkMobile(@PathVariable("mobile") String mobile,
+                                      @PathVariable("key") String key,
+                                      @PathVariable("code") String code);
+
+    /**
      * 用户登录（获取账户信息）
      */
     @PostMapping("/l/accounts/session")

@@ -86,38 +86,9 @@ export default {
                 if (!this.codeKey) {
                     this.codeKey = 'codeKey'
                 }
-				this.request({
-					url: `account/mobiles/${this.mobile}/key/${this.codeKey}/code/${this.password}`
-				}).then(res => {
-					if(res.data.result == 1){
-						this.log(data)
-					} else {
-						this.reg(data)
-					}
-				}).catch(err => {
-					uni.showToast({
-						icon: 'none',
-						title: err.data.msg,
-					});
-				})
+				// 直接登录：后端校验验证码，未注册自动注册
+				this.log(data)
             },
-			reg(data){
-                const _this = this;
-				this.request({
-						url: 'consumer/consumers',
-						params: {...data, role: ''},
-						method: 'POST'
-					}).then(res => {
-					    setTimeout(function () {
-                            _this.log(data)
-                        }, 1000)
-					}).catch(err => {
-						uni.showToast({
-							icon: 'none',
-							title: err.data.msg,
-						});
-					})
-			},
 			log(data){
 				this.request({
 					url: 'uaa/oauth2/token',
