@@ -51,20 +51,12 @@
 </template>
 
 <script>
-	
-	let token = "";
-	uni.getStorage({
-		key: 'access_token',
-		success: function(res) {
-			token = res.data 
-		}
-	});
 
-  import topBar from '../../components/TopBar.vue'
-  import ButtonItems from '../../components/ButtonItems.vue'
-  import mInput from '../../components/m-input.vue'
+import topBar from '../../components/TopBar.vue'
+import ButtonItems from '../../components/ButtonItems.vue'
+import mInput from '../../components/m-input.vue'
 
-  export default {
+export default {
 		data(){
 			return{
 				frontImgSizeStyle: "width:56upx;height:47upx;",
@@ -83,8 +75,7 @@
 					uploadDate: "",
 					protect: "",
 					fullname: "",
-					idNumber: "",
-                    fullname: ""
+					idNumber: ""
 				}
 			}
 		},
@@ -124,14 +115,14 @@
 							this.backImgPath=tempFilePaths[0];
 						}
 						let uploadTask = uni.uploadFile({
-							url: this.baseUrl + `zuul/consumer/my/imageRecognition`,
+							url: this.baseUrl + `consumer/my/imageRecognition`,
 							filePath: tempFilePaths[0],
 							name: 'file',
 							formData: {
 								'flag': flag,
 							},
 							header: {
-								'Authorization': `Bearer ${token}`
+								'Authorization': `Bearer ${uni.getStorageSync('access_token') || ''}`
 							},
 							success: (uploadFileRes) => {
 								console.log(uploadFileRes);

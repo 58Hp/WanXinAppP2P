@@ -1,6 +1,6 @@
 // 后端地址和文件服务地址
-const BaseUrl = 'http://127.0.0.1:53010/'
-const FileServiceUrl = 'http://127.0.0.1:56082/farming'
+const BaseUrl = 'http://localhost:53010/'
+const FileServiceUrl = 'http://localhost:56082/farming'
 
 // 测试
 // const BaseUrl = 'http://127.0.0.1:53010/'
@@ -26,6 +26,8 @@ function request({url='', params={}, method='GET'}) {
             title: '登录失效，请重新登录！'
         });
         uni.navigateTo({url:'/pages/user/login'})
+        // 未登录时直接返回，不发请求，避免无 token 的 401
+        return Promise.reject({data:{msg:'未登录'}})
     }
     let header = {
         'Accept': 'application/json',

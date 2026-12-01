@@ -105,7 +105,7 @@ export default {
 					method: 'POST'
 				}).then(res => {
 					uni.setStorageSync('loginData', data)
-					uni.setStorageSync('access_token', res.data.access_token)
+					uni.setStorageSync('access_token', res.data.result.access_token)
 					uni.switchTab({url: '/pages/main/main'});
 				}).catch(err => {
 					uni.showToast({

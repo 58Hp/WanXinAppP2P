@@ -22,16 +22,11 @@ import java.util.List;
 @Component
 public class GatewayNotifyConsumer {
 
-    @Value("${rocketmq.consumer.group}")
-    private String consumerGroup;
-
-    @Value("${rocketmq.name-server}")
-    private String mqNameServer;
-
     @Autowired
     private ConsumerService consumerService;
 
-    public GatewayNotifyConsumer() throws MQClientException {
+    public GatewayNotifyConsumer(@Value("${rocketmq.consumer.group}")String consumerGroup,
+                                 @Value("${rocketmq.name-server}")String mqNameServer) throws MQClientException {
         DefaultMQPushConsumer defaultMQPushConsumer = new DefaultMQPushConsumer(consumerGroup);
         defaultMQPushConsumer.setNamesrvAddr(mqNameServer);
         defaultMQPushConsumer.setConsumeFromWhere(ConsumeFromWhere.CONSUME_FROM_LAST_OFFSET);
