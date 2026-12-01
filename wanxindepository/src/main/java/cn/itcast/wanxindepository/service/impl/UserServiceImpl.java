@@ -84,6 +84,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
 			DepositoryBankCard depositoryBankCard = new DepositoryBankCard();
 			depositoryBankCard.setAppCode(personalRegisterRequest.getAppCode());
 			BeanUtils.copyProperties(bankCard, depositoryBankCard);
+			depositoryBankCard.setId(null);
 			depositoryBankCard.setMobile(user.getMobile());
 			depositoryBankCard.setUserId(user.getId());
 			depositoryBankCard.setRequestNo(user.getRequestNo());

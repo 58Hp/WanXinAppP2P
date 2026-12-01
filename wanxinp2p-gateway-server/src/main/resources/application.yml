@@ -33,6 +33,10 @@ spring:
           uri: lb://uaa-service
           predicates:
             - Path=/uaa/**
+        - id: depository-agent-service
+          uri: lb://depository-agent-service
+          predicates:
+            - Path=/depository-agent/**
   security:
     oauth2:
       resourceserver:
