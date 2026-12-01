@@ -6,6 +6,7 @@ import cn.itcast.wanxinp2p.api.consumer.model.BankCardDTO;
 import cn.itcast.wanxinp2p.api.consumer.model.ConsumerDTO;
 import cn.itcast.wanxinp2p.api.consumer.model.ConsumerRegisterDTO;
 import cn.itcast.wanxinp2p.api.consumer.model.ConsumerRequest;
+import cn.itcast.wanxinp2p.api.depository.model.DepositoryConsumerResponse;
 import cn.itcast.wanxinp2p.api.depository.model.GatewayRequest;
 import cn.itcast.wanxinp2p.common.domain.*;
 import cn.itcast.wanxinp2p.common.util.CodeNoUtil;
@@ -20,10 +21,12 @@ import cn.itcast.wanxinp2p.consumer.service.BankCardService;
 import cn.itcast.wanxinp2p.consumer.service.ConsumerService;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import io.seata.spring.annotation.GlobalTransactional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class ConsumerServiceImpl extends ServiceImpl<ConsumerMapper, Consumer> implements ConsumerService {
@@ -124,4 +127,30 @@ public class ConsumerServiceImpl extends ServiceImpl<ConsumerMapper, Consumer> i
         bankCardService.saveOrUpdate(bankCard);
         return depositoryAgentApiAgent.createConsumer(consumerRequest);
     }
+
+    @Override
+    @Transactional
+    public Boolean modifyResult(DepositoryConsumerResponse response) {
+        //1.获取状态
+        int status = DepositoryReturnCode.RETURN_CODE_00000.getCode().equals(response.getRespCode()) ?
+                StatusCode.STATUS_IN.getCode() : StatusCode.STATUS_FAIL.getCode();
+        //2.更新开户结果
+        Consumer consumer = getByRequestNo(response.getRequestNo());
+        update(Wrappers.<Consumer>lambdaUpdate()
+                .eq(Consumer::getId, consumer.getId())
+                .set(Consumer::getIsBindCard, status)
+                .set(Consumer::getStatus, status));
+        //3.更新银行卡信息
+        return bankCardService.update(Wrappers.<BankCard>lambdaUpdate()
+                .eq(BankCard::getConsumerId, consumer.getId())
+                .set(BankCard::getStatus, status)
+                .set(BankCard::getBankCode, response.getBankCode())
+                .set(BankCard::getBankName, response.getBankName()));
+    }
+
+    private Consumer getByRequestNo(String requestNo) {
+        return getOne(Wrappers.
+                <Consumer>lambdaQuery().eq(Consumer::getRequestNo, requestNo));
+    }
+
 }

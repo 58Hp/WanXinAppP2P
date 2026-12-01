@@ -1,4 +1,4 @@
-package cn.itcast.wanxindepository.service;
+package cn.itcast.wanxindepository.service.impl;
 
 import cn.itcast.wanxindepository.common.domain.BusinessException;
 import cn.itcast.wanxindepository.common.domain.LocalReturnCode;
@@ -9,6 +9,7 @@ import cn.itcast.wanxindepository.mapper.UserMapper;
 import cn.itcast.wanxindepository.message.GatewayMessageProducer;
 import cn.itcast.wanxindepository.model.PersonalRegisterRequest;
 import cn.itcast.wanxindepository.model.PersonalRegisterResponse;
+import cn.itcast.wanxindepository.service.*;
 import com.alibaba.fastjson.JSON;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
@@ -98,7 +99,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
 			requestDetailsService.modifyGatewayByRequestNo(response);
 
 			//产生开户成功消息
-			//producer.personalRegister(personalRegisterRequest.getAppCode(), response);
+			producer.personalRegister(personalRegisterRequest.getAppCode(), response);
 		} catch (Exception e) {
 			log.error(e.getMessage());
 
@@ -107,7 +108,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
 			requestDetailsService.modifyGatewayByRequestNo(response);
 
 			//产生开户失败消息
-			//producer.personalRegister(personalRegisterRequest.getAppCode(), response);
+			producer.personalRegister(personalRegisterRequest.getAppCode(), response);
 			throw new BusinessException(personalRegisterRequest.getRequestNo(), RemoteReturnCode.EXCEPTION);
 		}
 

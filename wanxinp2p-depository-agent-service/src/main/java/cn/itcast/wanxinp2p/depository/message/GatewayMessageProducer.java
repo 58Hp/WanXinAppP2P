@@ -12,7 +12,6 @@ public class GatewayMessageProducer {
     private RocketMQTemplate rocketMQTemplate;
 
     public void personalRegister(DepositoryConsumerResponse response) {
-        rocketMQTemplate.convertAndSend("TP_GATEWAY_NOTIFY_AGENT:PERSONAL_REGISTER",
-                response);
+        rocketMQTemplate.convertAndSend("TP_GATEWAY_NOTIFY_AGENT:PERSONAL_REGISTER", response);
     }
 }

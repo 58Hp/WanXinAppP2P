@@ -1,7 +1,8 @@
-package cn.itcast.wanxindepository.service;
+package cn.itcast.wanxindepository.service.impl;
 
 import cn.itcast.wanxindepository.entity.BankUser;
 import cn.itcast.wanxindepository.mapper.BankUserMapper;
+import cn.itcast.wanxindepository.service.BankUserService;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import lombok.extern.slf4j.Slf4j;

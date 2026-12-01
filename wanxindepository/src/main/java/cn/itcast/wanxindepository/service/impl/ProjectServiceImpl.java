@@ -1,4 +1,4 @@
-package cn.itcast.wanxindepository.service;
+package cn.itcast.wanxindepository.service.impl;
 
 import cn.itcast.wanxindepository.common.constant.ProjectStatusCode;
 import cn.itcast.wanxindepository.common.util.EncryptUtil;
@@ -8,6 +8,7 @@ import cn.itcast.wanxindepository.model.CreateProjectRequest;
 import cn.itcast.wanxindepository.model.CreateProjectResponse;
 import cn.itcast.wanxindepository.model.ModifyProjectRequest;
 import cn.itcast.wanxindepository.model.ModifyProjectResponse;
+import cn.itcast.wanxindepository.service.ProjectService;
 import com.alibaba.fastjson.JSON;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;

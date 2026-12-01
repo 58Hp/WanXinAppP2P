@@ -1,20 +1,20 @@
 package cn.itcast.wanxinp2p.api.depository.model;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
 /**
- * 存管系统开户回调结果
+ * <P>
+ * 开户返回参数信息
+ * </p>
  */
 @Data
-public class DepositoryConsumerResponse {
+@Schema
+public class DepositoryConsumerResponse extends DepositoryBaseResponse {
 
-    /**
-     * 请求流水号
-     */
-    private String requestNo;
+	@Schema(title = "银行代码")
+	private String bankCode;
 
-    /**
-     * 状态
-     */
-    private Integer status;
+	@Schema(title = "银行名称")
+	private String bankName;
 }

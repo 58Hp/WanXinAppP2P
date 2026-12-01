@@ -1,9 +1,10 @@
-package cn.itcast.wanxindepository.service;
+package cn.itcast.wanxindepository.service.impl;
 
 import cn.itcast.wanxindepository.common.constant.StatusCode;
 import cn.itcast.wanxindepository.entity.RequestDetails;
 import cn.itcast.wanxindepository.mapper.RequestDetailsMapper;
 import cn.itcast.wanxindepository.model.BaseResponse;
+import cn.itcast.wanxindepository.service.RequestDetailsService;
 import com.alibaba.fastjson.JSON;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
