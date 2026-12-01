@@ -1,4 +1,3 @@
-version: '3.8'
 services:
   rmqnamesrv:
     image: apache/rocketmq:5.2.0
@@ -22,7 +21,7 @@ services:
     volumes:
       - ./logs:/opt/logs
       - ./store:/opt/store
-      - ./conf/broker.conf:/etc/rocketmq/broker.conf
+      - ./conf/broker.conf:/home/rocketmq/rocketmq-5.2.0/conf/broker.conf
     environment:
       NAMESRV_ADDR: "rmqnamesrv:9876"
       JAVA_OPTS: " -Duser.home=/opt"
@@ -38,7 +37,7 @@ services:
     image: apacherocketmq/rocketmq-dashboard:latest
     container_name: rmqconsole
     ports:
-      - 8090:8080
+      - 8090:8082
     environment:
       JAVA_OPTS: "-Drocketmq.namesrv.addr=rmqnamesrv:9876 -Dcom.rocketmq.sendMessageWithVIPChannel=false"
     depends_on:

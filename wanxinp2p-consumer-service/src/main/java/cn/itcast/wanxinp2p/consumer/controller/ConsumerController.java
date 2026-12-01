@@ -1,6 +1,7 @@
 package cn.itcast.wanxinp2p.consumer.controller;
 
 import cn.itcast.wanxinp2p.api.consumer.ConsumerAPI;
+import cn.itcast.wanxinp2p.api.consumer.model.ConsumerDTO;
 import cn.itcast.wanxinp2p.api.consumer.model.ConsumerRegisterDTO;
 import cn.itcast.wanxinp2p.api.consumer.model.ConsumerRequest;
 import cn.itcast.wanxinp2p.api.depository.model.GatewayRequest;
@@ -11,9 +12,7 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 @RestController
 @Tag(name = "用户服务的Controller", description = "用户服务API")
@@ -41,6 +40,14 @@ public class ConsumerController implements ConsumerAPI {
     @PostMapping("/my/consumers")
     public RestResponse<GatewayRequest> createConsumer(@RequestBody ConsumerRequest consumerRequest) {
         return consumerService.createConsumer(consumerRequest);
+    }
+
+    @Override
+    @Operation(description = "获取登录用户信息")
+    @GetMapping("/my/consumers")
+    public RestResponse<ConsumerDTO> getMyConsumer(@RequestHeader(name = "X-User-Mobile") String mobile) {
+        ConsumerDTO consumerDTO = consumerService.getByMobile(mobile);
+        return RestResponse.success(consumerDTO);
     }
 
 }

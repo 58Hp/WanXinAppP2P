@@ -48,6 +48,16 @@ public class ConsumerServiceImpl extends ServiceImpl<ConsumerMapper, Consumer> i
     /**
      * 根据手机号获取用户信息
      * @param mobile 手机号
+     * @return
+     */
+    @Override
+    public ConsumerDTO getByMobile (String mobile){
+        return getByMobile(mobile, true);
+    }
+
+    /**
+     * 根据手机号获取用户信息
+     * @param mobile 手机号
      * @param throwEx 不存在是否抛出异常
      * @return
      */

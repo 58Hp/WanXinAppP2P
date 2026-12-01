@@ -1,6 +1,7 @@
 package cn.itcast.wanxinp2p.consumer.message;
 
 import cn.itcast.wanxinp2p.api.depository.model.DepositoryConsumerResponse;
+import cn.itcast.wanxinp2p.common.topic.MqTopic;
 import cn.itcast.wanxinp2p.consumer.service.ConsumerService;
 import com.alibaba.fastjson2.JSON;
 import org.apache.rocketmq.client.consumer.DefaultMQPushConsumer;
@@ -32,9 +33,9 @@ public class GatewayNotifyConsumer {
 
     public GatewayNotifyConsumer() throws MQClientException {
         DefaultMQPushConsumer defaultMQPushConsumer = new DefaultMQPushConsumer(consumerGroup);
-        defaultMQPushConsumer.setNamesrvAddr(nameServer);
+        defaultMQPushConsumer.setNamesrvAddr(mqNameServer);
         defaultMQPushConsumer.setConsumeFromWhere(ConsumeFromWhere.CONSUME_FROM_LAST_OFFSET);
-        defaultMQPushConsumer.subscribe("TP_GATEWAY_NOTIFY_AGENT", "*");
+        defaultMQPushConsumer.subscribe(MqTopic.TP_GATEWAY_NOTIFY_AGENT_WITH_PERSIONAL_REGISTER.getTopic(), "*");
         //注册监听器
         defaultMQPushConsumer.registerMessageListener(new MessageListenerConcurrently() {
             @Override
@@ -45,7 +46,7 @@ public class GatewayNotifyConsumer {
                     String topic = message.getTopic();
                     String tag = message.getTags();
                     String body = new String(message.getBody(), StandardCharsets.UTF_8);
-                    if (tag.equals("PERSONAL_REGISTER")) {
+                    if (tag.equals(MqTopic.TP_GATEWAY_NOTIFY_AGENT_WITH_PERSIONAL_REGISTER.getTag())) {
                         DepositoryConsumerResponse response = JSON.parseObject(body, DepositoryConsumerResponse.class);
                         consumerService.modifyResult(response);
                     }
