@@ -17,6 +17,7 @@
         <module>wanxinp2p-uaa-service</module>
         <module>wanxinp2p-depository-agent-service</module>
         <module>wanxindepository</module>
+        <module>wanxinp2p-transaction-service</module>
     </modules>
 
     <parent>
@@ -61,6 +62,12 @@
                 <groupId>com.github.kuhn-he</groupId>
                 <artifactId>elastic-job-lite-spring-boot-starter</artifactId>
                 <version>2.1.53</version>
+            </dependency>
+
+            <dependency>
+                <groupId>org.apache.shardingsphere</groupId>
+                <artifactId>shardingsphere-jdbc</artifactId>
+                <version>5.5.1</version>
             </dependency>
 
             <dependency>

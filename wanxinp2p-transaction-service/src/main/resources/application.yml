@@ -1,0 +1,36 @@
+spring:
+  application:
+    name: transaction-service
+  main:
+    allow-bean-definition-overriding: true
+  config:
+    import: optional:nacos:transaction-service.yaml?group=DEFAULT_GROUP
+  cloud:
+    nacos:
+      discovery:
+        server-addr: 127.0.0.1:8848
+      config:
+        server-addr: 127.0.0.1:8848
+  # 微服务访问路径
+  servlet:
+    context-path: /transaction
+  # 数据库连接
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://localhost:3306/p2p_transaction?useUnicode=true&characterEncoding=utf8&autoReconnect=true&serverTimezone=Asia/Shanghai&useSSL=false
+    username: root
+    password: root
+
+# mybatis-plus 配置
+mybatis-plus:
+  mapper-locations: classpath*:mybatis/*.xml
+  type-aliases-package: cn.itcast.wanxinp2p.transaction.entity
+
+# RocketMQ 配置
+rocketmq:
+  name-server: 127.0.0.1:9876
+  producer:
+    group: transaction-producer
+
+logging:
+  config: classpath:log4j2-dev.xml
