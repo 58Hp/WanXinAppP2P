@@ -28,4 +28,10 @@ public interface ConsumerAPI {
      */
     RestResponse<ConsumerDTO> getMyConsumer(String mobile);
 
+    /**
+     * 获得当前登录用户
+     * @return
+     */
+    RestResponse<ConsumerDTO> getCurrConsumer();
+
 }

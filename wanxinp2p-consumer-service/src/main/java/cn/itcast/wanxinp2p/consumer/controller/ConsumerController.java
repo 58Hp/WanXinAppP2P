@@ -6,6 +6,7 @@ import cn.itcast.wanxinp2p.api.consumer.model.ConsumerRegisterDTO;
 import cn.itcast.wanxinp2p.api.consumer.model.ConsumerRequest;
 import cn.itcast.wanxinp2p.api.depository.model.GatewayRequest;
 import cn.itcast.wanxinp2p.common.domain.RestResponse;
+import cn.itcast.wanxinp2p.common.util.SecurityUtil;
 import cn.itcast.wanxinp2p.consumer.service.ConsumerService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -47,6 +48,14 @@ public class ConsumerController implements ConsumerAPI {
     @GetMapping("/my/consumers")
     public RestResponse<ConsumerDTO> getMyConsumer(@RequestHeader(name = "X-User-Mobile") String mobile) {
         ConsumerDTO consumerDTO = consumerService.getByMobile(mobile);
+        return RestResponse.success(consumerDTO);
+    }
+
+    @Override
+    @Operation(description = "获取当前登录用户信息")
+    @GetMapping("/l/currConsumer")
+    public RestResponse<ConsumerDTO> getCurrConsumer() {
+        ConsumerDTO consumerDTO = consumerService.getByMobile(SecurityUtil.getCurrentMobile());
         return RestResponse.success(consumerDTO);
     }
 
