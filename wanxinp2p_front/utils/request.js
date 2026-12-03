@@ -49,15 +49,17 @@ function request({url='', params={}, method='GET'}) {
             header: header,
             method: method,
             success: (res) => {
-                if (res.data.code == 0 ){
+                // 先判错：401 或 token 过期
+                if (res.statusCode === 401 || res.data.msg.indexOf('Access token expired') > -1) {
+                    uni.clearStorage();
+                    uni.navigateTo({url:'/pages/user/login'})
+                    return;
+                }
+                // 再判对：code == 0
+                if (res.data.code == 0) {
                     resolve(res)
-                }else{
-                    if (res.data.msg.indexOf('Access token expired') > -1) {
-                        uni.clearStorage();
-                        uni.navigateTo({url:'/pages/user/login'})
-                    } else {
-                        reject(res)
-                    }
+                } else {
+                    reject(res)
                 }
             },
             fail: (err) => {
