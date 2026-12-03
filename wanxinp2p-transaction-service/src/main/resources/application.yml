@@ -14,12 +14,10 @@ spring:
   # 微服务访问路径
   servlet:
     context-path: /transaction
-  # 数据库连接
+  # 数据库连接（走 ShardingSphere 分库分表）
   datasource:
-    driver-class-name: com.mysql.cj.jdbc.Driver
-    url: jdbc:mysql://localhost:3307/p2p_transaction?useUnicode=true&characterEncoding=utf8&autoReconnect=true&serverTimezone=Asia/Shanghai&useSSL=false
-    username: root
-    password: root
+    driver-class-name: org.apache.shardingsphere.driver.ShardingSphereDriver
+    url: jdbc:shardingsphere:classpath:sharding.yaml
 
 # mybatis-plus 配置
 mybatis-plus:

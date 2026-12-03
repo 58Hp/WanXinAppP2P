@@ -1,7 +1,9 @@
 package cn.itcast.wanxinp2p.transaction.entity;
 
+import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
+import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.experimental.Accessors;
@@ -15,9 +17,8 @@ import java.time.LocalDateTime;
  * 标的信息表
  * </p>
  *
- * @author dev
- * @since 2019-05-10
  */
+@TableName("project")
 @Data
 @EqualsAndHashCode(callSuper = false)
 @Accessors(chain = true)
@@ -28,7 +29,7 @@ public class Project implements Serializable {
     /**
      * 主键
      */
-    @TableId("ID")
+    @TableId(value = "ID", type = IdType.INPUT)
     private Long id;
 
     /**

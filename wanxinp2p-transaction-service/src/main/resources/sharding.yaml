@@ -1,0 +1,121 @@
+# ShardingSphere-JDBC 分库分表 + 读写分离配置（transaction 交易中心）
+# 分片：2 库（p2p_transaction_0/1） × 每库 2 表（_0/_1），分片键 project=ID、tender=PROJECT_ID、claim=CONSUMER_ID
+# 读写分离：每库一主一从，主库 3307 写、从库 3308 读
+dataSources:
+  write_ds_0:
+    dataSourceClassName: com.zaxxer.hikari.HikariDataSource
+    driverClassName: com.mysql.cj.jdbc.Driver
+    jdbcUrl: jdbc:mysql://localhost:3307/p2p_transaction_0?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false
+    username: root
+    password: root
+  read_ds_0:
+    dataSourceClassName: com.zaxxer.hikari.HikariDataSource
+    driverClassName: com.mysql.cj.jdbc.Driver
+    jdbcUrl: jdbc:mysql://localhost:3308/p2p_transaction_0?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false
+    username: root
+    password: root
+  write_ds_1:
+    dataSourceClassName: com.zaxxer.hikari.HikariDataSource
+    driverClassName: com.mysql.cj.jdbc.Driver
+    jdbcUrl: jdbc:mysql://localhost:3307/p2p_transaction_1?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false
+    username: root
+    password: root
+  read_ds_1:
+    dataSourceClassName: com.zaxxer.hikari.HikariDataSource
+    driverClassName: com.mysql.cj.jdbc.Driver
+    jdbcUrl: jdbc:mysql://localhost:3308/p2p_transaction_1?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false
+    username: root
+    password: root
+
+rules:
+  - !SHARDING
+    tables:
+      project:
+        actualDataNodes: ds_${0..1}.project_${0..1}
+        databaseStrategy:
+          standard:
+            shardingColumn: ID
+            shardingAlgorithmName: project-db-inline
+        tableStrategy:
+          standard:
+            shardingColumn: ID
+            shardingAlgorithmName: project-table-inline
+        keyGenerateStrategy:
+          column: ID
+          keyGeneratorName: snowflake
+      tender:
+        actualDataNodes: ds_${0..1}.tender_${0..1}
+        databaseStrategy:
+          standard:
+            shardingColumn: PROJECT_ID
+            shardingAlgorithmName: tender-db-inline
+        tableStrategy:
+          standard:
+            shardingColumn: PROJECT_ID
+            shardingAlgorithmName: tender-table-inline
+        keyGenerateStrategy:
+          column: ID
+          keyGeneratorName: snowflake
+      claim:
+        actualDataNodes: ds_${0..1}.claim_${0..1}
+        databaseStrategy:
+          standard:
+            shardingColumn: CONSUMER_ID
+            shardingAlgorithmName: claim-db-inline
+        tableStrategy:
+          standard:
+            shardingColumn: CONSUMER_ID
+            shardingAlgorithmName: claim-table-inline
+        keyGenerateStrategy:
+          column: ID
+          keyGeneratorName: snowflake
+    shardingAlgorithms:
+      project-db-inline:
+        type: INLINE
+        props:
+          algorithm-expression: ds_${ID % 2}
+      project-table-inline:
+        type: INLINE
+        props:
+          algorithm-expression: project_${ID % 2}
+      tender-db-inline:
+        type: INLINE
+        props:
+          algorithm-expression: ds_${PROJECT_ID % 2}
+      tender-table-inline:
+        type: INLINE
+        props:
+          algorithm-expression: tender_${PROJECT_ID % 2}
+      claim-db-inline:
+        type: INLINE
+        props:
+          algorithm-expression: ds_${CONSUMER_ID % 2}
+      claim-table-inline:
+        type: INLINE
+        props:
+          algorithm-expression: claim_${CONSUMER_ID % 2}
+    keyGenerators:
+      snowflake:
+        type: SNOWFLAKE
+
+  - !READWRITE_SPLITTING
+    dataSourceGroups:
+      ds_0:
+        writeDataSourceName: write_ds_0
+        readDataSourceNames:
+          - read_ds_0
+        transactionalReadQueryStrategy: PRIMARY
+        loadBalancerName: round_robin
+      ds_1:
+        writeDataSourceName: write_ds_1
+        readDataSourceNames:
+          - read_ds_1
+        transactionalReadQueryStrategy: PRIMARY
+        loadBalancerName: round_robin
+    loadBalancers:
+      round_robin:
+        type: ROUND_ROBIN
+
+props:
+  # 打印真实 SQL（含路由结果），调试用，生产建议关掉
+  sql-show: true
