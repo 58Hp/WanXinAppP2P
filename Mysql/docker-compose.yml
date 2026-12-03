@@ -1,0 +1,74 @@
+# MySQL 主从复制（用于 wanxinp2p-transaction-service 交易中心）
+#
+# 主库 mysql-master：写，宿主机端口 3306
+# 从库 mysql-slave ：读，宿主机端口 3307
+#
+# 主库初始化：01-master-init.sql 通过 SOURCE 引用 init/business/ 下的各业务建表脚本。
+services:
+  mysql-master:
+    image: mysql:8.0
+    container_name: mysql-master
+    restart: always
+    ports:
+      - "3307:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      TZ: Asia/Shanghai
+    command:
+      - --server-id=1
+      - --log-bin=mysql-bin
+      - --binlog_format=ROW
+      - --gtid_mode=ON
+      - --enforce_gtid_consistency=ON
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --default-time-zone=+08:00
+    volumes:
+      - ./data/master:/var/lib/mysql
+      - ./init/master-init.sql:/docker-entrypoint-initdb.d/01-master-init.sql
+      - ./init/business:/init-sql/business
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-proot"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks:
+      mysql-net:
+        aliases:
+          - mysql-master
+
+  mysql-slave:
+    image: mysql:8.0
+    container_name: mysql-slave
+    restart: always
+    ports:
+      - "3308:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      TZ: Asia/Shanghai
+    command:
+      - --server-id=2
+      - --relay-log=mysql-relay-bin
+      - --read_only=1
+      - --gtid_mode=ON
+      - --enforce_gtid_consistency=ON
+      - --replicate-wild-do-table=p2p_transaction_0.%
+      - --replicate-wild-do-table=p2p_transaction_1.%
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --default-time-zone=+08:00
+    volumes:
+      - ./data/slave:/var/lib/mysql
+      - ./init/slave-init.sql:/docker-entrypoint-initdb.d/01-slave-init.sql
+    depends_on:
+      mysql-master:
+        condition: service_healthy
+    networks:
+      mysql-net:
+        aliases:
+          - mysql-slave
+
+networks:
+  mysql-net:
+    name: mysql-net
+    driver: bridge
