@@ -6,7 +6,6 @@ import cn.itcast.wanxinp2p.uaa.agent.ConsumerApiAgent;
 import cn.itcast.wanxinp2p.uaa.domain.PasswordAuthenticationToken;
 import cn.itcast.wanxinp2p.uaa.domain.SmsCodeAuthenticationToken;
 import cn.itcast.wanxinp2p.uaa.domain.UnifiedUserDetails;
-import cn.itcast.wanxinp2p.uaa.oauth2.CompositeAuthenticationConverter;
 import cn.itcast.wanxinp2p.uaa.oauth2.password.PasswordAuthenticationConverter;
 import cn.itcast.wanxinp2p.uaa.oauth2.password.PasswordAuthenticationProvider;
 import cn.itcast.wanxinp2p.uaa.oauth2.smsCode.SmsCodeAuthenticationConverter;
@@ -62,7 +61,6 @@ import java.security.interfaces.RSAPrivateKey;
 import java.security.interfaces.RSAPublicKey;
 import java.time.Duration;
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -244,11 +242,9 @@ public class AuthorizationServerConfig {
         http
                 .getConfigurer(OAuth2AuthorizationServerConfigurer.class)
                 .tokenEndpoint(tokenEndpoint -> tokenEndpoint
-                        .accessTokenRequestConverter(new CompositeAuthenticationConverter(
-                                List.of(
-                                        new OAuth2RefreshTokenAuthenticationConverter(),
-                                        new SmsCodeAuthenticationConverter(),
-                                        new PasswordAuthenticationConverter())))
+                        .accessTokenRequestConverter(new OAuth2RefreshTokenAuthenticationConverter())
+                        .accessTokenRequestConverter(new SmsCodeAuthenticationConverter())
+                        .accessTokenRequestConverter(new PasswordAuthenticationConverter())
                         .authenticationProvider(smsCodeAuthenticationProvider)
                         .authenticationProvider(passwordAuthenticationProvider)
                         .accessTokenResponseHandler(this::writeAccessTokenResponse)
