@@ -10,7 +10,9 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Schema;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 
 public class TransactionController implements TransactionApi {
@@ -39,6 +41,17 @@ public class TransactionController implements TransactionApi {
         PageVO<ProjectDTO> projects = projectService.queryProjectsByQueryDTO(projectQueryDTO, order, pageNo, pageSize, sortBy);
         return RestResponse.success(projects);
 
+    }
+
+    @Override
+    @Operation(description = "管理员审核标的信息", parameters = {
+            @Parameter(name = "id", description = "标的id", required = true),
+            @Parameter(name = "approveStatus", description = "审批状态", required = true)
+    })
+    @PutMapping("/m/projects/{id}/projectStatus/{approveStatus}")
+    public RestResponse<String> projectsApprovalStatus(@PathVariable("id") Long id, @PathVariable("approveStatus") String approveStatus) {
+        String result = projectService.projectsApprovalStatus(id, approveStatus);
+        return RestResponse.success(result);
     }
 
 }

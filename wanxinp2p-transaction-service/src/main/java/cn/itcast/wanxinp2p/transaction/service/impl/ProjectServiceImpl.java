@@ -6,6 +6,8 @@ import cn.itcast.wanxinp2p.api.transaction.model.ProjectQueryDTO;
 import cn.itcast.wanxinp2p.common.domain.*;
 import cn.itcast.wanxinp2p.common.util.CodeNoUtil;
 import cn.itcast.wanxinp2p.transaction.agent.ConsumerApiAgent;
+import cn.itcast.wanxinp2p.transaction.agent.DepositoryAgentApiAgent;
+import cn.itcast.wanxinp2p.transaction.common.constant.TransactionErrorCode;
 import cn.itcast.wanxinp2p.transaction.converter.ProjectConverter;
 import cn.itcast.wanxinp2p.transaction.entity.Project;
 import cn.itcast.wanxinp2p.transaction.mapper.ProjectMapper;
@@ -14,6 +16,7 @@ import cn.itcast.wanxinp2p.transaction.service.ProjectService;
 import com.alibaba.cloud.commons.lang.StringUtils;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -25,6 +28,9 @@ public class ProjectServiceImpl extends ServiceImpl<ProjectMapper, Project> impl
 
     @Autowired
     private ConsumerApiAgent consumerApiAgent;
+
+    @Autowired
+    private DepositoryAgentApiAgent depositoryAgentApiAgent;
     
     @Autowired
     private ConfigService configService;
@@ -127,6 +133,26 @@ public class ProjectServiceImpl extends ServiceImpl<ProjectMapper, Project> impl
         List<ProjectDTO> dtoList = ProjectConverter.INSTANCE.convertProjectEntityListToDTOList(projectIPage.getRecords());
         // 封装结果集
         return new PageVO<>(dtoList, projectIPage.getTotal(), pageNo, pageSize);
+    }
+
+    @Override
+    public String projectsApprovalStatus(Long id, String approveStatus) {
+        // 1.根据id查询出标的信息并转换为DTO对象
+        final Project project = getById(id);
+        final ProjectDTO projectDTO = ProjectConverter.INSTANCE.convertProjectEntityToDTO(project);
+        // 2.生成请求流水号
+        projectDTO.setRequestNo(CodeNoUtil.getNo(CodePrefixCode.CODE_REQUEST_PREFIX));
+        // 3.调用存管代理服务同步标的信息
+        final RestResponse<String> restResponse = depositoryAgentApiAgent.createProject(projectDTO);
+        if (DepositoryReturnCode.RETURN_CODE_00000.getCode().equals(restResponse.getResult())) {
+            // 4.修改状态为: 已发布
+            update(Wrappers.<Project>lambdaUpdate()
+                    .set(Project::getStatus,Integer.parseInt(approveStatus))
+                    .eq(Project::getId,id));
+            return "success";
+        }
+        // 5.失败抛出一个业务异常
+        throw new BusinessException(TransactionErrorCode.E_150113);
     }
 
 }

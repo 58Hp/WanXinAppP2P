@@ -1,0 +1,18 @@
+package cn.itcast.wanxinp2p.depository.agent;
+
+import cn.itcast.wanxinp2p.api.depository.model.DepositoryBaseResponse;
+import cn.itcast.wanxinp2p.api.depository.model.DepositoryResponseDTO;
+import org.springframework.cloud.openfeign.FeignClient;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+
+/**
+ * 调用银行存管系统feign
+ */
+@FeignClient(value = "wanxindepository", path = "/wanxindepository")
+public interface DepositoryApiAgent {
+
+    @GetMapping(value = "/service", params = "serviceName=CREATE_PROJECT")
+    DepositoryResponseDTO<DepositoryBaseResponse> createProject(@RequestParam String serviceName, @RequestParam String platformNo,
+                                                                @RequestParam String signature, @RequestParam String reqData);
+}

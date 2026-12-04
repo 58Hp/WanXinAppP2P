@@ -9,8 +9,7 @@ import cn.itcast.wanxinp2p.common.domain.PageVO;
  * 交易中心service接口
  * </p>
  */
-
-public interface ProjectService{
+public interface ProjectService {
 
     ProjectDTO createProject(ProjectDTO projectDTO);
 
@@ -24,6 +23,15 @@ public interface ProjectService{
      * @param sortBy
      * @return
      */
-    PageVO<ProjectDTO> queryProjectsByQueryDTO(ProjectQueryDTO projectQueryDTO, String order, Integer pageNo,
-                                               Integer pageSize, String sortBy);
+    PageVO<ProjectDTO> queryProjectsByQueryDTO(ProjectQueryDTO projectQueryDTO, String order, Integer pageNo, Integer pageSize, String sortBy);
+
+    /**
+     * 管理员审核标的信息
+     *
+     * @param id
+     * @param approveStatus
+     * @return String
+     */
+    String projectsApprovalStatus(Long id, String approveStatus);
+
 }

@@ -1,12 +1,20 @@
 package cn.itcast.wanxinp2p.depository.service.impl;
 
 import cn.itcast.wanxinp2p.api.consumer.model.ConsumerRequest;
+import cn.itcast.wanxinp2p.api.depository.model.DepositoryBaseResponse;
+import cn.itcast.wanxinp2p.api.depository.model.DepositoryResponseDTO;
 import cn.itcast.wanxinp2p.api.depository.model.GatewayRequest;
+import cn.itcast.wanxinp2p.api.depository.model.ProjectRequestDataDTO;
+import cn.itcast.wanxinp2p.api.transaction.model.ProjectDTO;
+import cn.itcast.wanxinp2p.common.domain.BusinessException;
 import cn.itcast.wanxinp2p.common.domain.StatusCode;
 import cn.itcast.wanxinp2p.common.util.EncryptUtil;
 import cn.itcast.wanxinp2p.common.util.RSAUtil;
+import cn.itcast.wanxinp2p.depository.agent.DepositoryApiAgent;
+import cn.itcast.wanxinp2p.depository.common.constant.DepositoryErrorCode;
 import cn.itcast.wanxinp2p.depository.common.constant.DepositoryRequestTypeCode;
 import cn.itcast.wanxinp2p.depository.config.ConfigService;
+import cn.itcast.wanxinp2p.depository.converter.DepositoryConverter;
 import cn.itcast.wanxinp2p.depository.entity.DepositoryRecord;
 import cn.itcast.wanxinp2p.depository.mapper.DepositoryRecordMapper;
 import cn.itcast.wanxinp2p.depository.service.DepositoryRecordService;
@@ -23,6 +31,9 @@ public class DepositoryRecordServiceImpl extends ServiceImpl<DepositoryRecordMap
 
     @Autowired
     private ConfigService configService;
+
+    @Autowired
+    private DepositoryApiAgent depositoryApiAgent;
 
     @Override
     public GatewayRequest createConsumer(ConsumerRequest consumerRequest) {
@@ -61,4 +72,76 @@ public class DepositoryRecordServiceImpl extends ServiceImpl<DepositoryRecordMap
         depositoryRecord.setRequestStatus(StatusCode.STATUS_OUT.getCode());
         save(depositoryRecord);
     }
+
+    @Override
+    public DepositoryResponseDTO<DepositoryBaseResponse> createProject(ProjectDTO projectDTO) {
+        //1. 保存交易记录
+        DepositoryRecord depositoryRecord = saveDepositoryRecord(projectDTO.getRequestNo(), DepositoryRequestTypeCode.CREATE.getCode(),
+                "Project", projectDTO.getId());
+        //2. 签名数据
+        // ProjectDTO 转换为 ProjectRequestDataDTO
+        ProjectRequestDataDTO projectRequestDataDTO = DepositoryConverter.INSTANCE
+                .convertProjectDTOToProjectRequestDataDTO(projectDTO, depositoryRecord.getRequestNo());
+        //转换为JSON
+        String jsonString = JSON.toJSONString(projectRequestDataDTO);
+        //base64编码
+        String reqData = EncryptUtil.encodeUTF8StringBase64(jsonString);
+        //3. 往银行存管系统发送数据(标的信息),根据结果修改状态并返回结果
+        // 怎么发  OKHttpClient  发送Http请求
+        return sendHttpGet("CREATE_PROJECT", reqData, depositoryRecord);
+    }
+
+    /**
+     * 保存交易记录
+     */
+    private DepositoryRecord saveDepositoryRecord(String requestNo, String requestType, String objectType, Long objectId) {
+        DepositoryRecord depositoryRecord = new DepositoryRecord();
+        // 设置请求流水号
+        depositoryRecord.setRequestNo(requestNo);
+        // 设置请求类型
+        depositoryRecord.setRequestType(requestType);
+        // 设置关联业务实体类型
+        depositoryRecord.setObjectType(objectType);
+        // 设置关联业务实体标识
+        depositoryRecord.setObjectId(objectId);
+        // 设置请求时间
+        depositoryRecord.setCreateDate(LocalDateTime.now());
+        // 设置数据同步状态
+        depositoryRecord.setRequestStatus(StatusCode.STATUS_OUT.getCode());
+        // 保存数据
+        save(depositoryRecord);
+        return depositoryRecord;
+    }
+
+    private DepositoryResponseDTO<DepositoryBaseResponse> sendHttpGet(String serviceName, String reqData,
+                                                                      DepositoryRecord depositoryRecord) {
+        // 银行存管系统接收的4大参数: serviceName, platformNo, reqData, signature
+        // signature会在okHttp拦截器(SignatureInterceptor)中处理
+        // 平台编号
+        String platformNo = configService.getP2pCode();
+        // redData签名
+        // 发送请求, 获取结果, 如果检验签名失败, 拦截器会在结果中放入: "signature", "false"
+        DepositoryResponseDTO<DepositoryBaseResponse> depositoryResponse = depositoryApiAgent.createProject(serviceName, platformNo, null, reqData);
+        // 响应后, 根据结果更新数据库( 进行签名判断 )
+        // 判断签名(signature)是为 false, 如果是说明验签失败!
+        if (!"false".equals(depositoryResponse.getSignature())) {
+            // 成功 - 设置数据同步状态
+            depositoryRecord.setRequestStatus(StatusCode.STATUS_IN.getCode());
+            // 设置消息确认时间
+            depositoryRecord.setConfirmDate(LocalDateTime.now());
+            // 更新数据库
+            updateById(depositoryRecord);
+        } else {
+            // 失败 - 设置数据同步状态
+            depositoryRecord.setRequestStatus(StatusCode.STATUS_FAIL.getCode());
+            // 设置消息确认时间
+            depositoryRecord.setConfirmDate(LocalDateTime.now());
+            // 更新数据库
+            updateById(depositoryRecord);
+            // 抛业务异常
+            throw new BusinessException(DepositoryErrorCode.E_160101);
+        }
+        return depositoryResponse;
+    }
+
 }
