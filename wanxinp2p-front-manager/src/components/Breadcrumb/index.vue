@@ -61,7 +61,7 @@ export default {
     }
   }
 }
-</script>F
+</script>
 
 <style lang="scss" scoped>
 .app-breadcrumb.el-breadcrumb {

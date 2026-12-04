@@ -1,9 +1,6 @@
-import Vue from 'vue'
-import Router from 'vue-router'
+import {createRouter, createWebHashHistory} from 'vue-router'
 /* Layout */
 import Layout from '@/layout'
-
-Vue.use(Router)
 
 /**
  * Note: sub-menu only appear when route children.length >= 1
@@ -93,82 +90,69 @@ export const constantRoutes = [
         children: [
             {
                 path: 'temp',
-                name: 'consumer',
                 component: () => import('@/views/temp/index'),
                 meta: { title: '客户基本信息管理', icon: 'example' }
             },
             {
                 path: 'temp',
-                name: 'consumer',
                 component: () => import('@/views/temp/index'),
                 meta: { title: '客户基本信息详细页', icon: 'example' }
             },
             {
                 path: 'temp',
-                name: 'consumer',
                 component: () => import('@/views/temp/index'),
                 meta: { title: '借款客户信息管理', icon: 'example' },
                 children: [
                     {
                         path: 'temp',
-                        name: 'consumer',
-                        component: () => import('@/views/temp/index'),
+                                component: () => import('@/views/temp/index'),
                         meta: { title: '借款信用等级设置', icon: 'example' }
                     },
                     {
                         path: 'temp',
-                        name: 'consumer',
-                        component: () => import('@/views/temp/index'),
+                                component: () => import('@/views/temp/index'),
                         meta: { title: '信用额度管理', icon: 'example' }
                     },
                     {
                         path: 'temp',
-                        name: 'consumer',
-                        component: () => import('@/views/temp/index'),
+                                component: () => import('@/views/temp/index'),
                         meta: { title: '信用额度调整', icon: 'example' }
                     },
                 ]
             },
             {
                 path: 'temp',
-                name: 'consumer',
                 component: () => import('@/views/temp/index'),
                 meta: { title: '用户认证管理', icon: 'example' },
                 children: [
                     {
                         path: 'temp',
-                        name: 'consumer',
-                        component: () => import('@/views/temp/index'),
+                                component: () => import('@/views/temp/index'),
                         meta: { title: '手机人工认证', icon: 'example' }
                     },
                     {
                         path: 'temp',
-                        name: 'consumer',
-                        component: () => import('@/views/temp/index'),
+                                component: () => import('@/views/temp/index'),
                         meta: { title: '手机审核记录', icon: 'example' }
                     },
                     {
                         path: 'temp',
-                        name: 'consumer',
-                        component: () => import('@/views/temp/index'),
+                                component: () => import('@/views/temp/index'),
                         meta: { title: '实名认证', icon: 'example' }
                     },
                     {
                         path: 'temp',
-                        name: 'consumer',
-                        component: () => import('@/views/temp/index'),
+                                component: () => import('@/views/temp/index'),
                         meta: { title: '邮箱认证', icon: 'example' }
                     },
                     {
                         path: 'temp',
-                        name: 'consumer',
-                        component: () => import('@/views/temp/index'),
+                                component: () => import('@/views/temp/index'),
                         meta: { title: '银行卡认证', icon: 'example' }
                     },
                     {
                         path: 'temp',
-                        name: 'consumer',
-                        component: () => import('@/views/temp/index'),
+                                component: () => import('@/views/temp/index'),
                         meta: { title: '视频认证', icon: 'example' }
                     },
                 ]
@@ -179,43 +163,36 @@ export const constantRoutes = [
         path: '/loanAdmin',
         component: Layout,
         redirect: '/example/loan',
-        name: 'loanAdmin',
         meta: { title: '借款管理', icon: 'example' },
         children: [
             {
                 path: 'temp',
-                name: 'loan',
                 component: () => import('@/views/temp/index'),
                 meta: { title: '预热中的借款', icon: 'example' }
             },
             {
                 path: 'temp',
-                name: 'loan',
                 component: () => import('@/views/temp/index'),
                 meta: { title: '进行中的借款', icon: 'example' }
             },
             {
                 path: 'temp',
-                name: 'loan',
                 component: () => import('@/views/temp/index'),
                 meta: { title: '准备中借款', icon: 'example' }
             },
             {
                 path: 'temp',
-                name: 'loan',
                 component: () => import('@/views/temp/index'),
                 meta: { title: '准备中借款管理', icon: 'example' },
                 children: [
                     {
                         path: 'loan',
-                        name: 'loan',
-                        component: () => import('@/views/temp/index'),
+                                component: () => import('@/views/temp/index'),
                         meta: { title: '准备中待确认', icon: 'example' }
                     },
                     {
                         path: 'loan',
-                        name: 'loan',
-                        component: () => import('@/views/temp/index'),
+                                component: () => import('@/views/temp/index'),
                         meta: { title: '准备中操作记录', icon: 'example' }
                     },
                 ]
@@ -232,31 +209,26 @@ export const constantRoutes = [
         children: [
             {
                 path: 'temp',
-                name: 'repayment',
                 component: () => import('@/views/temp/index'),
                 meta: { title: '当日待还款', icon: 'example' }
             },
             {
                 path: 'temp',
-                name: 'repayment',
                 component: () => import('@/views/temp/index'),
                 meta: { title: '待还款借款', icon: 'example' }
             },
             {
                 path: 'temp',
-                name: 'repayment',
                 component: () => import('@/views/temp/index'),
                 meta: { title: '还款中借款', icon: 'example' }
             },
             {
                 path: 'temp',
-                name: 'repayment',
                 component: () => import('@/views/temp/index'),
                 meta: { title: '已还款借款', icon: 'example' }
             },
             {
                 path: 'temp',
-                name: 'repayment',
                 component: () => import('@/views/temp/index'),
                 meta: { title: '提前还款记录', icon: 'example' }
             },
@@ -264,21 +236,18 @@ export const constantRoutes = [
     },
 
   // 404 page must be placed at the end !!!
-  { path: '*', redirect: '/404', hidden: true }
+  { path: '/:pathMatch(.*)*', redirect: '/404', hidden: true }
 ]
 
-const createRouter = () => new Router({
-  // mode: 'history', // require service support
-  scrollBehavior: () => ({ y: 0 }),
+const router = createRouter({
+  history: createWebHashHistory(),
+  scrollBehavior: () => ({ top: 0 }),
   routes: constantRoutes
 })
 
-const router = createRouter()
-
-// Detail see: https://github.com/vuejs/vue-router/issues/1234#issuecomment-357941465
+// Vue Router 4 已移除 matcher，且本模板只有静态路由，无需重置
 export function resetRouter() {
-  const newRouter = createRouter()
-  router.matcher = newRouter.matcher // reset router
+  // no-op
 }
 
 export default router

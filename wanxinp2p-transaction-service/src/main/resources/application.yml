@@ -4,7 +4,7 @@ spring:
   main:
     allow-bean-definition-overriding: true
   config:
-    import: optional:nacos:transaction-service.yaml?group=DEFAULT_GROUP
+    import: nacos:transaction-service?group=DEFAULT_GROUP
   cloud:
     nacos:
       discovery:

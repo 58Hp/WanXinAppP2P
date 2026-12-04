@@ -37,6 +37,10 @@ spring:
           uri: lb://depository-agent-service
           predicates:
             - Path=/depository-agent/**
+        - id: transaction-service
+          uri: lb://transaction-service
+          predicates:
+            - Path=/transaction/**
   security:
     oauth2:
       resourceserver:

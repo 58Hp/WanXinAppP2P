@@ -11,17 +11,17 @@
       <el-table-column align="center" label="名称" prop="name" />
       <el-table-column label="金额(元)" prop="amount" align="center"></el-table-column>
       <el-table-column label="创建时间" align="center">
-        <template slot-scope="scope">
+        <template #default="scope">
           <span>{{changeDate(scope.row.createDate)}}</span>
         </template>
       </el-table-column>
       <el-table-column label="期限(月)" width="110" prop="period" align="center">
-      	<template slot-scope="scope">
+      	<template #default="scope">
       	  <span>{{ scope.row.period/30 }}</span>
       	</template>
       </el-table-column>
       <el-table-column label="状态" prop="projectStatus" align="center">
-				<template slot-scope="scope">
+				<template #default="scope">
 				  <span v-if="scope.row.projectStatus=='COLLECTING'">募集中</span>
 					<span v-if="scope.row.projectStatus=='MISCARRY'">流标</span>
 					<span v-if="scope.row.projectStatus=='REPAYING'">还款中</span>
@@ -29,13 +29,13 @@
 				</template>
 			</el-table-column>
       <el-table-column label="年化利率" width="120" prop="annualRate" align="center">
-        <template slot-scope="scope">
+        <template #default="scope">
           <span>{{ scope.row.annualRate * 100 }}%</span>
         </template>
       </el-table-column>
       <el-table-column label="操作" width="110" prop="period" align="center">
-        <template slot-scope="scope">
-          <el-button @click="handleClick(scope.row)" type="text" size="small">审核</el-button>
+        <template #default="scope">
+          <el-button @click="handleClick(scope.row)" link size="small">审核</el-button>
         </template>
       </el-table-column>
     </el-table>
@@ -52,6 +52,7 @@
 </template>
 
 <script>
+import {ElMessage, ElMessageBox} from 'element-plus'
 import {getList, loanVerify} from '@/api/api'
 import {parseTime} from './../../utils/index'
 
@@ -91,19 +92,19 @@ export default {
       loanVerify({id,approveStatus}).then(res => {
         if(res.code == 0) {
           if (approveStatus === 1) {
-            this.$message({
+            ElMessage({
               type: 'success',
               message: '通过审核!'
             });
           } else if(approveStatus === 2){
-            this.$message({
+            ElMessage({
               type: 'info',
               message: '拒绝审核！'
             });
           }
           this.fetchData()
         }else {
-          this.$message({
+          ElMessage({
             type: 'info',
             message: res.msg
           });
@@ -111,7 +112,7 @@ export default {
       })
     },
     handleClick(row) {
-      this.$confirm('是否通过审核?', '提示', {
+      ElMessageBox.confirm('是否通过审核?', '提示', {
         distinguishCancelAndClose: true,
         confirmButtonText: '通过',
         cancelButtonText: '拒绝',

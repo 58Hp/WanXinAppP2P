@@ -34,14 +34,14 @@
           name="password"
           tabindex="2"
           auto-complete="on"
-          @keyup.enter.native="handleLogin"
+          @keyup.enter="handleLogin"
         />
         <span class="show-pwd" @click="showPwd">
           <svg-icon :icon-class="passwordType === 'password' ? 'eye' : 'eye-open'" />
         </span>
       </el-form-item>
 
-      <el-button :loading="loading" type="primary" style="width:100%;margin-bottom:30px;" @click.native.prevent="handleLogin">登录</el-button>
+      <el-button :loading="loading" type="primary" style="width:100%;margin-bottom:30px;" @click.prevent="handleLogin">登录</el-button>
 
     </el-form>
   </div>
@@ -135,7 +135,7 @@ export default {
 
   @supports (-webkit-mask: none) and (not (cater-color: $cursor)) {
     .login-container .el-input input {
-      color: $cursor;
+      color: #000;
     }
   }
 
@@ -145,20 +145,21 @@ export default {
       display: inline-block;
       height: 47px;
       width: 85%;
+      padding: 0px 0px 0px 14px;
 
       input {
         background: transparent;
         border: 0px;
         -webkit-appearance: none;
         border-radius: 0px;
-        padding: 12px 5px 12px 15px;
-        color: $light_gray;
+        padding: 12px 5px 12px 12px;
+        color: #000;
         height: 47px;
-        caret-color: $cursor;
+        caret-color: #000;
 
         &:-webkit-autofill {
           box-shadow: 0 0 0px 1000px $bg inset !important;
-          -webkit-text-fill-color: $cursor !important;
+          -webkit-text-fill-color: #000 !important;
         }
       }
     }
@@ -185,9 +186,9 @@ export default {
 
     .login-form {
       position: relative;
-      width: 520px;
+      width: 330px;
       max-width: 100%;
-      padding: 160px 35px 0;
+      padding: 160px 35px 0px 8px;
       margin: 0 auto;
       overflow: hidden;
     }

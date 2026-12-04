@@ -1,15 +1,16 @@
-import Vue from 'vue'
+import {createApp} from 'vue'
 
 import 'normalize.css/normalize.css' // A modern alternative to CSS resets
-import ElementUI from 'element-ui'
-import 'element-ui/lib/theme-chalk/index.css'
-import locale from 'element-ui/lib/locale/lang/zh-CN' // lang i18n
+import ElementPlus from 'element-plus'
+import 'element-plus/dist/index.css'
+import zhCn from 'element-plus/dist/locale/zh-cn.mjs'
 import '@/styles/index.scss' // global css
 import App from './App.vue'
 import store from './store'
 import router from './router'
 
 import '@/icons' // icon
+import SvgIcon from '@/components/SvgIcon'
 import '@/permission' // permission control
 /**
  * If you don't want to use mock-server
@@ -25,14 +26,11 @@ if (process.env.NODE_ENV === 'production') {
   mockXHR()
 }
 
-// set ElementUI lang to EN
-Vue.use(ElementUI, { locale })
+const app = createApp(App)
 
-Vue.config.productionTip = false
+app.use(ElementPlus, { locale: zhCn })
+app.use(store)
+app.use(router)
+app.component('svg-icon', SvgIcon)
 
-new Vue({
-  el: '#app',
-  router,
-  store,
-  render: h => h(App)
-})
+app.mount('#app')
