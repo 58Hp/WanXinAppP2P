@@ -20,10 +20,12 @@ import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
 import java.util.List;
 
+@Service
 public class ProjectServiceImpl extends ServiceImpl<ProjectMapper, Project> implements ProjectService {
 
     @Autowired
@@ -93,26 +95,25 @@ public class ProjectServiceImpl extends ServiceImpl<ProjectMapper, Project> impl
         }
         // 起止年化利率(投资人) -- 区间
         if (null != projectQueryDTO.getStartAnnualRate()) {
-            queryWrapper.lambda().ge(Project::getAnnualRate,
-                    projectQueryDTO.getStartAnnualRate());
+            queryWrapper.lambda().ge(Project::getAnnualRate, projectQueryDTO.getStartAnnualRate());
         }
         if (null != projectQueryDTO.getEndAnnualRate()) {
-            queryWrapper.lambda().le(Project::getAnnualRate,
-                    projectQueryDTO.getStartAnnualRate());
+            queryWrapper.lambda().le(Project::getAnnualRate, projectQueryDTO.getStartAnnualRate());
         }
         // 借款期限 -- 区间
         if (null != projectQueryDTO.getStartPeriod()) {
-            queryWrapper.lambda().ge(Project::getPeriod,
-                    projectQueryDTO.getStartPeriod());
+            queryWrapper.lambda().ge(Project::getPeriod, projectQueryDTO.getStartPeriod());
         }
         if (null != projectQueryDTO.getEndPeriod()) {
-            queryWrapper.lambda().le(Project::getPeriod,
-                    projectQueryDTO.getEndPeriod());
+            queryWrapper.lambda().le(Project::getPeriod, projectQueryDTO.getEndPeriod());
         }
         // 标的状态
         if (StringUtils.isNotBlank(projectQueryDTO.getProjectStatus())) {
-            queryWrapper.lambda().eq(Project::getProjectStatus,
-                    projectQueryDTO.getProjectStatus());
+            queryWrapper.lambda().eq(Project::getProjectStatus, projectQueryDTO.getProjectStatus());
+        }
+        // 可用状态
+        if (null != projectQueryDTO.getStatus()) {
+            queryWrapper.lambda().eq(Project::getStatus, projectQueryDTO.getStatus());
         }
         // 构造分页对象
         Page<Project> page = new Page<>(pageNo, pageSize);

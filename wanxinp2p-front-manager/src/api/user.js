@@ -8,11 +8,10 @@ export function login(data) {
   })
 }
 
-export function getInfo(token) {
+export function getInfo() {
   return request({
     url: '/consumer/my/consumers',
-    method: 'get',
-    params: { token }
+    method: 'get'
   })
 }
 

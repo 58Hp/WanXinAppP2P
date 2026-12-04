@@ -11,13 +11,15 @@ spring:
         server-addr: 127.0.0.1:8848
       config:
         server-addr: 127.0.0.1:8848
-  # 微服务访问路径
-  servlet:
-    context-path: /transaction
   # 数据库连接（走 ShardingSphere 分库分表）
   datasource:
     driver-class-name: org.apache.shardingsphere.driver.ShardingSphereDriver
     url: jdbc:shardingsphere:classpath:sharding.yaml
+
+# 微服务访问路径
+server:
+  servlet:
+    context-path: /transaction
 
 # mybatis-plus 配置
 mybatis-plus:

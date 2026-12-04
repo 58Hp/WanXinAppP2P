@@ -41,4 +41,7 @@ public class ProjectQueryDTO {
     @Schema(description = "标的状态")
     private String projectStatus;
 
+    @Schema(description = "可用状态")
+    private Integer status;
+
 }

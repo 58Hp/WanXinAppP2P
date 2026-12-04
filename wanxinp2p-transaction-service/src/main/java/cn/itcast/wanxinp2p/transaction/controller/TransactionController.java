@@ -10,11 +10,9 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Schema;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.*;
 
+@RestController
 public class TransactionController implements TransactionApi {
 
     @Autowired
@@ -33,14 +31,16 @@ public class TransactionController implements TransactionApi {
             @Parameter(name = "order", description = "顺序", required = false),
             @Parameter(name = "pageNo", description = "页码", required = true),
             @Parameter(name = "pageSize", description = "每页记录数", required = true),
-            @Parameter(name = "sortBy", description = "排序字段", required = true)
+            @Parameter(name = "sortBy", description = "排序字段", required = false)
     })
     @PostMapping("/projects/q")
     public RestResponse<PageVO<ProjectDTO>> queryProjects(@RequestBody ProjectQueryDTO projectQueryDTO,
-                                                          String order, Integer pageNo, Integer pageSize, String sortBy) {
+                                                          @RequestParam(required = false) String order,
+                                                          @RequestParam Integer pageNo,
+                                                          @RequestParam Integer pageSize,
+                                                          @RequestParam(required = false) String sortBy) {
         PageVO<ProjectDTO> projects = projectService.queryProjectsByQueryDTO(projectQueryDTO, order, pageNo, pageSize, sortBy);
         return RestResponse.success(projects);
-
     }
 
     @Override
