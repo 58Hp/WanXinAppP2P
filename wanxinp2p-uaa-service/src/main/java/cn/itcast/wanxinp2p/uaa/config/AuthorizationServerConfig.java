@@ -3,10 +3,14 @@ package cn.itcast.wanxinp2p.uaa.config;
 import cn.itcast.wanxinp2p.common.domain.RestResponse;
 import cn.itcast.wanxinp2p.uaa.agent.AccountApiAgent;
 import cn.itcast.wanxinp2p.uaa.agent.ConsumerApiAgent;
+import cn.itcast.wanxinp2p.uaa.domain.PasswordAuthenticationToken;
 import cn.itcast.wanxinp2p.uaa.domain.SmsCodeAuthenticationToken;
 import cn.itcast.wanxinp2p.uaa.domain.UnifiedUserDetails;
-import cn.itcast.wanxinp2p.uaa.oauth2.SmsCodeAuthenticationConverter;
-import cn.itcast.wanxinp2p.uaa.oauth2.SmsCodeAuthenticationProvider;
+import cn.itcast.wanxinp2p.uaa.oauth2.CompositeAuthenticationConverter;
+import cn.itcast.wanxinp2p.uaa.oauth2.password.PasswordAuthenticationConverter;
+import cn.itcast.wanxinp2p.uaa.oauth2.password.PasswordAuthenticationProvider;
+import cn.itcast.wanxinp2p.uaa.oauth2.smsCode.SmsCodeAuthenticationConverter;
+import cn.itcast.wanxinp2p.uaa.oauth2.smsCode.SmsCodeAuthenticationProvider;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.nimbusds.jose.jwk.JWKSet;
 import com.nimbusds.jose.jwk.RSAKey;
@@ -46,6 +50,7 @@ import org.springframework.security.oauth2.server.authorization.settings.Authori
 import org.springframework.security.oauth2.server.authorization.settings.ClientSettings;
 import org.springframework.security.oauth2.server.authorization.settings.TokenSettings;
 import org.springframework.security.oauth2.server.authorization.token.*;
+import org.springframework.security.oauth2.server.authorization.web.authentication.OAuth2RefreshTokenAuthenticationConverter;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.LoginUrlAuthenticationEntryPoint;
 import org.springframework.security.web.util.matcher.MediaTypeRequestMatcher;
@@ -57,6 +62,7 @@ import java.security.interfaces.RSAPrivateKey;
 import java.security.interfaces.RSAPublicKey;
 import java.time.Duration;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -174,26 +180,43 @@ public class AuthorizationServerConfig {
     }
 
     /**
-     * 启动时注册客户端：短信验证码扩展授权 + 授权码模式
+     * 密码模式扩展授权处理器（仅供管理端 B 端临时使用）
+     */
+    @Bean
+    public PasswordAuthenticationProvider passwordAuthenticationProvider(
+            AccountApiAgent accountApiAgent,
+            OAuth2AuthorizationService authorizationService,
+            OAuth2TokenGenerator<OAuth2Token> tokenGenerator) {
+        return new PasswordAuthenticationProvider(accountApiAgent, authorizationService, tokenGenerator);
+    }
+
+    /**
+     * 启动时注册客户端：短信验证码扩展授权 + 密码模式 + 授权码模式
      */
     @Bean
     public CommandLineRunner registerClients(RegisteredClientRepository repository, PasswordEncoder passwordEncoder) {
         return args -> {
-            registerIfAbsent(repository, passwordEncoder, "wanxin-p2p-web-h5", "wanxinp2p");
-            registerIfAbsent(repository, passwordEncoder, "wanxin-p2p-web-app", "123456");
+            registerIfAbsent(repository, passwordEncoder, "wanxin-p2p-web-h5", "wanxinp2p",
+                    SmsCodeAuthenticationToken.SMS_GRANT_TYPE, AuthorizationGrantType.REFRESH_TOKEN);
+            registerIfAbsent(repository, passwordEncoder, "wanxin-p2p-web-app", "123456",
+                    SmsCodeAuthenticationToken.SMS_GRANT_TYPE, AuthorizationGrantType.REFRESH_TOKEN);
+            registerIfAbsent(repository, passwordEncoder, "wanxin-p2p-web-admin", "itcastb",
+                    PasswordAuthenticationToken.PASSWORD_GRANT_TYPE, AuthorizationGrantType.REFRESH_TOKEN);
         };
     }
 
     private void registerIfAbsent(RegisteredClientRepository repository, PasswordEncoder passwordEncoder,
-                                  String clientId, String clientSecret) {
+                                  String clientId, String clientSecret, AuthorizationGrantType... grantTypes) {
         if (repository.findByClientId(clientId) == null) {
-            RegisteredClient client = RegisteredClient.withId(UUID.randomUUID().toString())
+            RegisteredClient.Builder builder = RegisteredClient.withId(UUID.randomUUID().toString())
                     .clientId(clientId)
                     .clientSecret(passwordEncoder.encode(clientSecret))
                     .clientAuthenticationMethod(ClientAuthenticationMethod.CLIENT_SECRET_BASIC)
-                    .clientAuthenticationMethod(ClientAuthenticationMethod.CLIENT_SECRET_POST)
-                    .authorizationGrantType(SmsCodeAuthenticationToken.SMS_GRANT_TYPE)
-                    .authorizationGrantType(AuthorizationGrantType.REFRESH_TOKEN)
+                    .clientAuthenticationMethod(ClientAuthenticationMethod.CLIENT_SECRET_POST);
+            for (AuthorizationGrantType grantType : grantTypes) {
+                builder.authorizationGrantType(grantType);
+            }
+            RegisteredClient client = builder
                     .scope("read")
                     .scope("write")
                     .clientSettings(ClientSettings.builder()
@@ -215,13 +238,19 @@ public class AuthorizationServerConfig {
     @Order(Ordered.HIGHEST_PRECEDENCE)
     public SecurityFilterChain authorizationServerSecurityFilterChain(
             HttpSecurity http,
-            SmsCodeAuthenticationProvider smsCodeAuthenticationProvider) throws Exception {
+            SmsCodeAuthenticationProvider smsCodeAuthenticationProvider,
+            PasswordAuthenticationProvider passwordAuthenticationProvider) throws Exception {
         OAuth2AuthorizationServerConfiguration.applyDefaultSecurity(http);
         http
                 .getConfigurer(OAuth2AuthorizationServerConfigurer.class)
                 .tokenEndpoint(tokenEndpoint -> tokenEndpoint
-                        .accessTokenRequestConverter(new SmsCodeAuthenticationConverter())
+                        .accessTokenRequestConverter(new CompositeAuthenticationConverter(
+                                List.of(
+                                        new OAuth2RefreshTokenAuthenticationConverter(),
+                                        new SmsCodeAuthenticationConverter(),
+                                        new PasswordAuthenticationConverter())))
                         .authenticationProvider(smsCodeAuthenticationProvider)
+                        .authenticationProvider(passwordAuthenticationProvider)
                         .accessTokenResponseHandler(this::writeAccessTokenResponse)
                         .errorResponseHandler(this::writeAccessTokenErrorResponse))
                 .oidc(Customizer.withDefaults());

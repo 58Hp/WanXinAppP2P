@@ -82,8 +82,9 @@ public class AccountServiceImpl extends ServiceImpl<AccountMapper, Account> impl
             throw new BusinessException(AccountErrorCode.E_130104); // 用户不存在
         }
         AccountDTO accountDTO = AccountConverter.INSTANCE.convertAccountEntityToDTO(account);
-        //验证密码
-        if (smsEnable) {// 如果smsEnable=true，说明是短信验证码登录，不做密码校验
+        // 验证密码：C端短信验证码登录（smsEnable=true）不做密码校验；B端（管理端）账密登录始终校验密码
+        boolean isCDomain = AccountDomain.C_DOMAIN.getDomain().equalsIgnoreCase(accountLoginDTO.getDomain());
+        if (isCDomain && smsEnable) {
             return accountDTO;
         }
         if (PasswordUtil.verify(accountLoginDTO.getPassword(), account.getPassword())) {

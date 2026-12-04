@@ -28,8 +28,8 @@ const actions = {
     // username: username.trim(), password: password
     return new Promise((resolve, reject) => {
       login({ ...userInfo, username: username.trim() }).then(response => {
-        commit('SET_TOKEN', response.access_token)
-        setToken(response.access_token)
+        commit('SET_TOKEN', response.result.access_token)
+        setToken(response.result.access_token)
         resolve()
       }).catch(error => {
         reject(error)

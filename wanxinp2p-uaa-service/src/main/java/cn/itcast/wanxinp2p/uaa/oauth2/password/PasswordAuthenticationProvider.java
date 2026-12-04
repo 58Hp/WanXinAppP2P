@@ -1,11 +1,10 @@
-package cn.itcast.wanxinp2p.uaa.oauth2;
+package cn.itcast.wanxinp2p.uaa.oauth2.password;
 
 import cn.itcast.wanxinp2p.api.account.model.AccountDTO;
-import cn.itcast.wanxinp2p.api.consumer.model.ConsumerRegisterDTO;
+import cn.itcast.wanxinp2p.api.account.model.AccountLoginDTO;
 import cn.itcast.wanxinp2p.common.domain.RestResponse;
 import cn.itcast.wanxinp2p.uaa.agent.AccountApiAgent;
-import cn.itcast.wanxinp2p.uaa.agent.ConsumerApiAgent;
-import cn.itcast.wanxinp2p.uaa.domain.SmsCodeAuthenticationToken;
+import cn.itcast.wanxinp2p.uaa.domain.PasswordAuthenticationToken;
 import cn.itcast.wanxinp2p.uaa.domain.UnifiedUserDetails;
 import org.springframework.security.authentication.AuthenticationProvider;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -32,85 +31,64 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
- * 短信验证码扩展授权处理器。
+ * 密码模式扩展授权处理器（仅供管理端 B 端临时使用）。
  * <p>
- * 专注短信登录：直接通过 AccountApiAgent 校验短信验证码并获取账户，不再依赖账密登录的
- * IntegrationUserDetailsAuthenticationProvider，两者解耦。
+ * 通过 AccountApiAgent.login 校验用户名密码（domain=b 时按用户名查询并校验密码），
+ * 成功后签发 JWT，与短信验证码 grant 共用同一套 token 生成逻辑。
  */
-public class SmsCodeAuthenticationProvider implements AuthenticationProvider {
+public class PasswordAuthenticationProvider implements AuthenticationProvider {
 
     private static final String ERROR_URI = "https://datatracker.ietf.org/doc/html/rfc6749#section-5.2";
 
     private final AccountApiAgent accountApiAgent;
-    private final ConsumerApiAgent consumerApiAgent;
     private final OAuth2AuthorizationService authorizationService;
     private final OAuth2TokenGenerator<? extends OAuth2Token> tokenGenerator;
 
-    public SmsCodeAuthenticationProvider(AccountApiAgent accountApiAgent,
-                                         ConsumerApiAgent consumerApiAgent,
-                                         OAuth2AuthorizationService authorizationService,
-                                         OAuth2TokenGenerator<? extends OAuth2Token> tokenGenerator) {
+    public PasswordAuthenticationProvider(AccountApiAgent accountApiAgent,
+                                          OAuth2AuthorizationService authorizationService,
+                                          OAuth2TokenGenerator<? extends OAuth2Token> tokenGenerator) {
         this.accountApiAgent = accountApiAgent;
-        this.consumerApiAgent = consumerApiAgent;
         this.authorizationService = authorizationService;
         this.tokenGenerator = tokenGenerator;
     }
 
     @Override
     public Authentication authenticate(Authentication authentication) throws AuthenticationException {
-        SmsCodeAuthenticationToken smsAuthentication = (SmsCodeAuthenticationToken) authentication;
+        PasswordAuthenticationToken passwordAuthentication = (PasswordAuthenticationToken) authentication;
 
         OAuth2ClientAuthenticationToken clientPrincipal =
-                getAuthenticatedClientElseThrowInvalidClient(smsAuthentication);
+                getAuthenticatedClientElseThrowInvalidClient(passwordAuthentication);
         RegisteredClient registeredClient = clientPrincipal.getRegisteredClient();
 
-        // 1. 服务端强制校验短信验证码（防止绕过前端直接换 token）
-        String key = (String) smsAuthentication.getAdditionalParameters().get("key");
-        RestResponse<Integer> checkResult = accountApiAgent.checkMobile(
-                smsAuthentication.getMobile(), key, smsAuthentication.getCode());
-        if (checkResult.getCode() != 0) {
-            throw new OAuth2AuthenticationException(new OAuth2Error(OAuth2ErrorCodes.INVALID_GRANT,
-                    "短信验证码校验失败", ERROR_URI));
-        }
-
-        // 2. 未注册则自动注册（验证码已通过校验）
-        if (checkResult.getResult() != null && checkResult.getResult() == 0) {
-            ConsumerRegisterDTO registerDTO = new ConsumerRegisterDTO();
-            registerDTO.setUsername(smsAuthentication.getMobile());
-            registerDTO.setMobile(smsAuthentication.getMobile());
-            registerDTO.setPassword(smsAuthentication.getMobile());
-            RestResponse registerResult = consumerApiAgent.register(registerDTO);
-            if (registerResult.getCode() != 0) {
-                throw new OAuth2AuthenticationException(new OAuth2Error(OAuth2ErrorCodes.INVALID_GRANT,
-                        "自动注册失败", ERROR_URI));
-            }
-        }
-
-        // 3. 查询账户
-        RestResponse<AccountDTO> accountResult = accountApiAgent.getAccountByMobile(smsAuthentication.getMobile());
+        // 1. 调账户服务校验用户名密码（domain=b 时按用户名查并校验密码）
+        AccountLoginDTO loginDTO = new AccountLoginDTO();
+        loginDTO.setUsername(passwordAuthentication.getUsername());
+        loginDTO.setPassword(passwordAuthentication.getPassword());
+        loginDTO.setDomain(passwordAuthentication.getDomain());
+        RestResponse<AccountDTO> accountResult = accountApiAgent.login(loginDTO);
         if (accountResult.getCode() != 0 || accountResult.getResult() == null) {
             throw new OAuth2AuthenticationException(new OAuth2Error(OAuth2ErrorCodes.INVALID_GRANT,
-                    "用户不存在", ERROR_URI));
+                    "用户名或密码错误", ERROR_URI));
         }
         AccountDTO account = accountResult.getResult();
 
-        // 构建认证主体
+        // 2. 构建认证主体
         UnifiedUserDetails user = new UnifiedUserDetails(account.getUsername(), "",
                 AuthorityUtils.createAuthorityList());
         user.setMobile(account.getMobile());
         UsernamePasswordAuthenticationToken userAuthentication =
                 new UsernamePasswordAuthenticationToken(user, null, user.getAuthorities());
 
-        // 4. 校验 scope
+        // 3. 校验 scope
         Set<String> authorizedScopes = new LinkedHashSet<>(registeredClient.getScopes());
-        if (smsAuthentication.getScopes() != null && !smsAuthentication.getScopes().isEmpty()) {
-            Set<String> unauthorizedScopes = smsAuthentication.getScopes().stream()
+        if (passwordAuthentication.getScopes() != null && !passwordAuthentication.getScopes().isEmpty()) {
+            Set<String> unauthorizedScopes = passwordAuthentication.getScopes().stream()
                     .filter(scope -> !registeredClient.getScopes().contains(scope))
                     .collect(Collectors.toSet());
             if (!unauthorizedScopes.isEmpty()) {
                 throw new OAuth2AuthenticationException(OAuth2ErrorCodes.INVALID_SCOPE);
             }
-            authorizedScopes = new LinkedHashSet<>(smsAuthentication.getScopes());
+            authorizedScopes = new LinkedHashSet<>(passwordAuthentication.getScopes());
         }
 
         DefaultOAuth2TokenContext.Builder tokenContextBuilder = DefaultOAuth2TokenContext.builder()
@@ -118,16 +96,16 @@ public class SmsCodeAuthenticationProvider implements AuthenticationProvider {
                 .principal(userAuthentication)
                 .authorizationServerContext(AuthorizationServerContextHolder.getContext())
                 .authorizedScopes(authorizedScopes)
-                .authorizationGrantType(SmsCodeAuthenticationToken.SMS_GRANT_TYPE)
-                .authorizationGrant(smsAuthentication);
+                .authorizationGrantType(PasswordAuthenticationToken.PASSWORD_GRANT_TYPE)
+                .authorizationGrant(passwordAuthentication);
 
         OAuth2Authorization.Builder authorizationBuilder = OAuth2Authorization.withRegisteredClient(registeredClient)
                 .principalName(userAuthentication.getName())
-                .authorizationGrantType(SmsCodeAuthenticationToken.SMS_GRANT_TYPE)
+                .authorizationGrantType(PasswordAuthenticationToken.PASSWORD_GRANT_TYPE)
                 .attribute(Principal.class.getName(), userAuthentication)
                 .authorizedScopes(authorizedScopes);
 
-        // 生成 access token
+        // 4. 生成 access token
         OAuth2TokenContext accessTokenContext = tokenContextBuilder.tokenType(OAuth2TokenType.ACCESS_TOKEN).build();
         OAuth2Token generatedAccessToken = this.tokenGenerator.generate(accessTokenContext);
         if (generatedAccessToken == null) {
@@ -144,7 +122,7 @@ public class SmsCodeAuthenticationProvider implements AuthenticationProvider {
             authorizationBuilder.accessToken(accessToken);
         }
 
-        // 生成 refresh token
+        // 5. 生成 refresh token
         OAuth2RefreshToken refreshToken = null;
         if (registeredClient.getAuthorizationGrantTypes().contains(AuthorizationGrantType.REFRESH_TOKEN)) {
             OAuth2TokenContext refreshTokenContext = tokenContextBuilder.tokenType(OAuth2TokenType.REFRESH_TOKEN).build();
@@ -166,7 +144,7 @@ public class SmsCodeAuthenticationProvider implements AuthenticationProvider {
 
     @Override
     public boolean supports(Class<?> authentication) {
-        return SmsCodeAuthenticationToken.class.isAssignableFrom(authentication);
+        return PasswordAuthenticationToken.class.isAssignableFrom(authentication);
     }
 
     private OAuth2ClientAuthenticationToken getAuthenticatedClientElseThrowInvalidClient(Authentication authentication) {
