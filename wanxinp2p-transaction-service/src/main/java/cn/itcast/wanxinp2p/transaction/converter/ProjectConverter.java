@@ -5,10 +5,13 @@ import cn.itcast.wanxinp2p.transaction.entity.Project;
 import org.mapstruct.Mapper;
 import org.mapstruct.factory.Mappers;
 
+import java.util.List;
+
 @Mapper
 public interface ProjectConverter {
     ProjectConverter INSTANCE = Mappers.getMapper(ProjectConverter.class);
 
     Project convertProjectDTOToEntity(ProjectDTO projectDTO);
 
+    List<ProjectDTO> convertProjectEntityListToDTOList(List<Project> projects);
 }

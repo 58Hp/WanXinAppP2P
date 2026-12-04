@@ -2,6 +2,7 @@ package cn.itcast.wanxinp2p.transaction.service.impl;
 
 import cn.itcast.wanxinp2p.api.consumer.model.ConsumerDTO;
 import cn.itcast.wanxinp2p.api.transaction.model.ProjectDTO;
+import cn.itcast.wanxinp2p.api.transaction.model.ProjectQueryDTO;
 import cn.itcast.wanxinp2p.common.domain.*;
 import cn.itcast.wanxinp2p.common.util.CodeNoUtil;
 import cn.itcast.wanxinp2p.transaction.agent.ConsumerApiAgent;
@@ -10,11 +11,15 @@ import cn.itcast.wanxinp2p.transaction.entity.Project;
 import cn.itcast.wanxinp2p.transaction.mapper.ProjectMapper;
 import cn.itcast.wanxinp2p.transaction.service.ConfigService;
 import cn.itcast.wanxinp2p.transaction.service.ProjectService;
+import com.alibaba.cloud.commons.lang.StringUtils;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 public class ProjectServiceImpl extends ServiceImpl<ProjectMapper, Project> implements ProjectService {
 
@@ -69,6 +74,59 @@ public class ProjectServiceImpl extends ServiceImpl<ProjectMapper, Project> impl
         projectDTO.setId(project.getId());
         projectDTO.setName(project.getName());
         return projectDTO;
+    }
+
+    @Override
+    public PageVO<ProjectDTO> queryProjectsByQueryDTO(ProjectQueryDTO projectQueryDTO,
+                                                      String order, Integer pageNo, Integer pageSize, String sortBy) {
+        // 条件构造器
+        QueryWrapper<Project> queryWrapper = new QueryWrapper();
+        // 标的类型
+        if (StringUtils.isNotBlank(projectQueryDTO.getType())) {
+            queryWrapper.lambda().eq(Project::getType, projectQueryDTO.getType());
+        }
+        // 起止年化利率(投资人) -- 区间
+        if (null != projectQueryDTO.getStartAnnualRate()) {
+            queryWrapper.lambda().ge(Project::getAnnualRate,
+                    projectQueryDTO.getStartAnnualRate());
+        }
+        if (null != projectQueryDTO.getEndAnnualRate()) {
+            queryWrapper.lambda().le(Project::getAnnualRate,
+                    projectQueryDTO.getStartAnnualRate());
+        }
+        // 借款期限 -- 区间
+        if (null != projectQueryDTO.getStartPeriod()) {
+            queryWrapper.lambda().ge(Project::getPeriod,
+                    projectQueryDTO.getStartPeriod());
+        }
+        if (null != projectQueryDTO.getEndPeriod()) {
+            queryWrapper.lambda().le(Project::getPeriod,
+                    projectQueryDTO.getEndPeriod());
+        }
+        // 标的状态
+        if (StringUtils.isNotBlank(projectQueryDTO.getProjectStatus())) {
+            queryWrapper.lambda().eq(Project::getProjectStatus,
+                    projectQueryDTO.getProjectStatus());
+        }
+        // 构造分页对象
+        Page<Project> page = new Page<>(pageNo, pageSize);
+        // 处理排序 order值: desc 或者 asc
+        if (StringUtils.isNotBlank(order) && StringUtils.isNotBlank(sortBy)) {
+            if (order.toLowerCase().equals("asc")) {
+                queryWrapper.orderByAsc(sortBy);
+            } else if (order.toLowerCase().equals("desc")) {
+                queryWrapper.orderByDesc(sortBy);
+            }
+        } else {
+            //默认按发标时间倒序排序
+            queryWrapper.lambda().orderByDesc(Project::getCreateDate);
+        }
+        // 执行查询
+        IPage<Project> projectIPage = page(page, queryWrapper);
+        // ENTITY转换为DTO, 不向外部暴露ENTITY
+        List<ProjectDTO> dtoList = ProjectConverter.INSTANCE.convertProjectEntityListToDTOList(projectIPage.getRecords());
+        // 封装结果集
+        return new PageVO<>(dtoList, projectIPage.getTotal(), pageNo, pageSize);
     }
 
 }

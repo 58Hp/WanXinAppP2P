@@ -1,6 +1,9 @@
 package cn.itcast.wanxinp2p.transaction.controller;
 
+import cn.itcast.wanxinp2p.api.transaction.TransactionApi;
 import cn.itcast.wanxinp2p.api.transaction.model.ProjectDTO;
+import cn.itcast.wanxinp2p.api.transaction.model.ProjectQueryDTO;
+import cn.itcast.wanxinp2p.common.domain.PageVO;
 import cn.itcast.wanxinp2p.common.domain.RestResponse;
 import cn.itcast.wanxinp2p.transaction.service.ProjectService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -10,7 +13,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 
-public class TransactionController{
+public class TransactionController implements TransactionApi {
 
     @Autowired
     ProjectService projectService;
@@ -22,4 +25,20 @@ public class TransactionController{
     public RestResponse<ProjectDTO> createProject(@RequestBody ProjectDTO projectDTO) {
         return RestResponse.success(projectService.createProject(projectDTO));
     }
+
+    @Operation(description = "检索标的信息", parameters = {
+            @Parameter(name = "projectQueryDTO", description = "标的信息查询对象", required = true, schema = @Schema(implementation = ProjectQueryDTO.class)),
+            @Parameter(name = "order", description = "顺序", required = false),
+            @Parameter(name = "pageNo", description = "页码", required = true),
+            @Parameter(name = "pageSize", description = "每页记录数", required = true),
+            @Parameter(name = "sortBy", description = "排序字段", required = true)
+    })
+    @PostMapping("/projects/q")
+    public RestResponse<PageVO<ProjectDTO>> queryProjects(@RequestBody ProjectQueryDTO projectQueryDTO,
+                                                          String order, Integer pageNo, Integer pageSize, String sortBy) {
+        PageVO<ProjectDTO> projects = projectService.queryProjectsByQueryDTO(projectQueryDTO, order, pageNo, pageSize, sortBy);
+        return RestResponse.success(projects);
+
+    }
+
 }
