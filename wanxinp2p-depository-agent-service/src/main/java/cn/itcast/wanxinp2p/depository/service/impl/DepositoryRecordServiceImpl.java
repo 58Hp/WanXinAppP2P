@@ -6,6 +6,7 @@ import cn.itcast.wanxinp2p.api.depository.model.DepositoryResponseDTO;
 import cn.itcast.wanxinp2p.api.depository.model.GatewayRequest;
 import cn.itcast.wanxinp2p.api.depository.model.ProjectRequestDataDTO;
 import cn.itcast.wanxinp2p.api.transaction.model.ProjectDTO;
+import cn.itcast.wanxinp2p.common.cache.Cache;
 import cn.itcast.wanxinp2p.common.domain.BusinessException;
 import cn.itcast.wanxinp2p.common.domain.StatusCode;
 import cn.itcast.wanxinp2p.common.util.EncryptUtil;
@@ -18,7 +19,9 @@ import cn.itcast.wanxinp2p.depository.converter.DepositoryConverter;
 import cn.itcast.wanxinp2p.depository.entity.DepositoryRecord;
 import cn.itcast.wanxinp2p.depository.mapper.DepositoryRecordMapper;
 import cn.itcast.wanxinp2p.depository.service.DepositoryRecordService;
-import com.alibaba.fastjson.JSON;
+import com.alibaba.fastjson2.JSON;
+import com.alibaba.fastjson2.TypeReference;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -34,6 +37,9 @@ public class DepositoryRecordServiceImpl extends ServiceImpl<DepositoryRecordMap
 
     @Autowired
     private DepositoryApiAgent depositoryApiAgent;
+
+    @Autowired
+    private Cache cache;
 
     @Override
     public GatewayRequest createConsumer(ConsumerRequest consumerRequest) {
@@ -75,9 +81,18 @@ public class DepositoryRecordServiceImpl extends ServiceImpl<DepositoryRecordMap
 
     @Override
     public DepositoryResponseDTO<DepositoryBaseResponse> createProject(ProjectDTO projectDTO) {
-        //1. 保存交易记录
-        DepositoryRecord depositoryRecord = saveDepositoryRecord(projectDTO.getRequestNo(), DepositoryRequestTypeCode.CREATE.getCode(),
-                "Project", projectDTO.getId());
+        DepositoryRecord depositoryRecord = new DepositoryRecord(projectDTO.getRequestNo(),
+                DepositoryRequestTypeCode.CREATE.getCode(), "Project", projectDTO.getId());
+
+        // 1. 幂等性实现保存交易信息
+        DepositoryResponseDTO<DepositoryBaseResponse> responseDTO = handleIdempotent(depositoryRecord);
+        if (responseDTO != null) {
+            return responseDTO;
+        }
+        // 根据requestNo获取交易记录
+        depositoryRecord = getOne(new QueryWrapper<DepositoryRecord>().lambda()
+                .eq(DepositoryRecord::getRequestNo, projectDTO.getRequestNo()));
+
         //2. 签名数据
         // ProjectDTO 转换为 ProjectRequestDataDTO
         ProjectRequestDataDTO projectRequestDataDTO = DepositoryConverter.INSTANCE
@@ -121,7 +136,8 @@ public class DepositoryRecordServiceImpl extends ServiceImpl<DepositoryRecordMap
         String platformNo = configService.getP2pCode();
         // redData签名
         // 发送请求, 获取结果, 如果检验签名失败, 拦截器会在结果中放入: "signature", "false"
-        DepositoryResponseDTO<DepositoryBaseResponse> depositoryResponse = depositoryApiAgent.createProject(serviceName, platformNo, null, reqData);
+        DepositoryResponseDTO<DepositoryBaseResponse> depositoryResponse =
+                depositoryApiAgent.createProject(serviceName, platformNo, null, reqData);
         // 响应后, 根据结果更新数据库( 进行签名判断 )
         // 判断签名(signature)是为 false, 如果是说明验签失败!
         if (!"false".equals(depositoryResponse.getSignature())) {
@@ -144,4 +160,39 @@ public class DepositoryRecordServiceImpl extends ServiceImpl<DepositoryRecordMap
         return depositoryResponse;
     }
 
+    /**
+     * 实现幂等性
+     *
+     * @param depositoryRecord
+     * @return
+     */
+    private DepositoryResponseDTO<DepositoryBaseResponse> handleIdempotent(DepositoryRecord depositoryRecord) {
+        //根据requestNo查询交易记录
+        String requestNo = depositoryRecord.getRequestNo();
+        DepositoryRecord existingDepositoryRecord =
+                getOne(new QueryWrapper<DepositoryRecord>().lambda().eq(DepositoryRecord::getRequestNo, requestNo));
+        // 1.交易记录不存在则新增交易记录
+        if (existingDepositoryRecord == null) {
+            //保存交易记录
+            save(depositoryRecord);
+            return null;
+        }
+        // 2.交易记录存在并且数据状态为未同步，则利用redis原子性自增，来争夺请求执行权
+        if (StatusCode.STATUS_OUT.getCode() == existingDepositoryRecord.getRequestStatus()) {
+            //如果requestNo不存在则返回1,如果已经存在,则会返回（requestNo已存在个数+1）
+            Long count = cache.incrBy(requestNo, 1L);
+            if (count == 1) {
+                cache.expire(requestNo, 5); //设置requestNo有效期5秒
+                return null;
+            }
+            // 若count大于1，说明已有线程在执行该操作，直接返回“正在处理”
+            if (count > 1) {
+                throw new BusinessException(DepositoryErrorCode.E_160103);
+            }
+        }
+
+        // 3.交易记录存在并且数据状态为已同步，直接返回处理结果
+        return JSON.parseObject(existingDepositoryRecord.getResponseData(), new TypeReference<>(){});
+
+    }
 }
