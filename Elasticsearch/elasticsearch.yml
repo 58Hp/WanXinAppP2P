@@ -1,0 +1,20 @@
+# Elasticsearch 配置文件（挂载到容器 /usr/share/elasticsearch/config/elasticsearch.yml）
+
+# 集群名
+cluster.name: docker-cluster
+
+# 监听所有网卡（Docker 容器内必须，否则端口映射访问不到）
+network.host: 0.0.0.0
+
+# 单节点模式（开发环境，不需要集群）
+discovery.type: single-node
+
+# 关闭 xpack 安全认证（本地开发免密连接）
+xpack.security.enabled: false
+
+# ===== 跨域配置（前端直接访问 ES 用）=====
+http.cors.enabled: true
+http.cors.allow-origin: "*"
+http.cors.allow-methods: OPTIONS,HEAD,GET,POST,PUT,DELETE
+http.cors.allow-headers: X-Requested-With,Content-Type,Content-Length,Authorization
+http.cors.allow-credentials: false

@@ -2,20 +2,21 @@
 # 版本 8.11.4 —— 匹配 Spring Boot 3.2.x / Spring Data Elasticsearch 5.2.x
 services:
   elasticsearch:
-    image: docker.elastic.co/elasticsearch/elasticsearch:8.11.4
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: elasticsearch-ik:8.11.4
     container_name: elasticsearch
     restart: unless-stopped
     environment:
-      # 单节点模式（开发环境，不需要集群）
-      - discovery.type=single-node
-      # 关闭 8.x 默认开启的 xpack 安全认证（本地开发免密连接）
-      - xpack.security.enabled=false
       # 限制 JVM 堆内存，避免吃满机器内存
       - ES_JAVA_OPTS=-Xms512m -Xmx512m
     ports:
       - "9200:9200"   # HTTP REST API
       - "9300:9300"   # 节点间传输端口（单节点用不上，保留备用）
     volumes:
+      # 挂载自定义配置（单节点、关闭安全、跨域等都在 elasticsearch.yml 里）
+      - ./elasticsearch.yml:/usr/share/elasticsearch/config/elasticsearch.yml:ro
       - es-data:/usr/share/elasticsearch/data
     ulimits:
       memlock:
