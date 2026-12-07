@@ -1,0 +1,26 @@
+spring:
+  application:
+    name: content-search-service
+  config:
+    import: optional:nacos:content-search-service.yaml?group=DEFAULT_GROUP
+  cloud:
+    nacos:
+      discovery:
+        server-addr: 127.0.0.1:8848
+      config:
+        server-addr: 127.0.0.1:8848
+  # Elasticsearch 连接（Spring Data Elasticsearch 自动配置）
+  elasticsearch:
+    uris: http://127.0.0.1:9200
+
+# 微服务访问路径
+server:
+  servlet:
+    context-path: /content-search
+
+# 开启 swagger
+swagger:
+  enable: true
+
+logging:
+  config: classpath:log4j2-dev.xml

@@ -41,6 +41,10 @@ spring:
           uri: lb://transaction-service
           predicates:
             - Path=/transaction/**
+        - id: content-search-service
+          uri: lb://content-search-service
+          predicates:
+            - Path=/content-search/**
   security:
     oauth2:
       resourceserver:
