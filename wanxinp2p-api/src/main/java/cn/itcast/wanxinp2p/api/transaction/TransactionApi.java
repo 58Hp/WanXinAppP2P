@@ -33,6 +33,18 @@ public interface TransactionApi{
                                                    Integer pageSize, String sortBy);
 
     /**
+     * 标的信息快速检索
+     * @param projectQueryDTO
+     * @param pageNo
+     * @param pageSize
+     * @param sortBy
+     * @param order
+     * @return
+     */
+    RestResponse<PageVO<ProjectDTO>> queryProjectsWithIndex(ProjectQueryDTO projectQueryDTO, Integer pageNo, Integer pageSize, String sortBy, String order);
+
+
+    /**
      * 管理员审核标的信息
      *
      * @param id

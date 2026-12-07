@@ -1,7 +1,7 @@
 package cn.itcast.wanxinp2p.account.controller;
 
 import cn.itcast.wanxinp2p.account.service.AccountService;
-import cn.itcast.wanxinp2p.api.account.AccountAPI;
+import cn.itcast.wanxinp2p.api.account.AccountApi;
 import cn.itcast.wanxinp2p.api.account.model.AccountDTO;
 import cn.itcast.wanxinp2p.api.account.model.AccountLoginDTO;
 import cn.itcast.wanxinp2p.api.account.model.AccountRegisterDTO;
@@ -15,7 +15,7 @@ import org.springframework.web.bind.annotation.*;
 
 @RestController
 @Tag(name = "统一账户的Controller", description = "统一账户API")
-public class AccountController implements AccountAPI {
+public class AccountController implements AccountApi {
 
     @Resource
     AccountService accountService;

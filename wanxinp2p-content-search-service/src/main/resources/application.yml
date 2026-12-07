@@ -2,7 +2,7 @@ spring:
   application:
     name: content-search-service
   config:
-    import: optional:nacos:content-search-service.yaml?group=DEFAULT_GROUP
+    import: optional:nacos:content-search-service.properties?group=DEFAULT_GROUP
   cloud:
     nacos:
       discovery:

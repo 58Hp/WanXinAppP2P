@@ -6,7 +6,7 @@ import cn.itcast.wanxinp2p.api.consumer.model.ConsumerRequest;
 import cn.itcast.wanxinp2p.api.depository.model.GatewayRequest;
 import cn.itcast.wanxinp2p.common.domain.RestResponse;
 
-public interface ConsumerAPI {
+public interface ConsumerApi {
 
     /**
      * 用户注册

@@ -44,6 +44,22 @@ public class TransactionController implements TransactionApi {
     }
 
     @Override
+    @Operation(description = "从ES检索标的信息", parameters = {
+            @Parameter(name = "projectQueryDTO", description = "标的信息条件对象", required = true),
+            @Parameter(name = "order", description = "顺序", required = false),
+            @Parameter(name = "pageNo", description = "页码", required = true),
+            @Parameter(name = "pageSize", description = "每页记录数", required = true),
+            @Parameter(name = "sortBy", description = "排序字段", required = false)
+    })
+    @PostMapping("/projects/indexes/q")
+    public RestResponse<PageVO<ProjectDTO>> queryProjectsWithIndex(@RequestBody ProjectQueryDTO projectQueryDTO,
+                                                                   Integer pageNo, Integer pageSize, String sortBy, String order) {
+        PageVO<ProjectDTO> projects = projectService.queryProjects(projectQueryDTO, order, pageNo, pageSize, sortBy);
+        return RestResponse.success(projects);
+    }
+
+
+    @Override
     @Operation(description = "管理员审核标的信息", parameters = {
             @Parameter(name = "id", description = "标的id", required = true),
             @Parameter(name = "approveStatus", description = "审批状态", required = true)

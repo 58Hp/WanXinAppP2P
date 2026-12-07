@@ -1,6 +1,6 @@
 package cn.itcast.wanxinp2p.consumer.controller;
 
-import cn.itcast.wanxinp2p.api.consumer.ConsumerAPI;
+import cn.itcast.wanxinp2p.api.consumer.ConsumerApi;
 import cn.itcast.wanxinp2p.api.consumer.model.ConsumerDTO;
 import cn.itcast.wanxinp2p.api.consumer.model.ConsumerRegisterDTO;
 import cn.itcast.wanxinp2p.api.consumer.model.ConsumerRequest;
@@ -17,7 +17,7 @@ import org.springframework.web.bind.annotation.*;
 
 @RestController
 @Tag(name = "用户服务的Controller", description = "用户服务API")
-public class ConsumerController implements ConsumerAPI {
+public class ConsumerController implements ConsumerApi {
 
     @Resource
     ConsumerService consumerService;

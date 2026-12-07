@@ -6,6 +6,7 @@ import cn.itcast.wanxinp2p.api.transaction.model.ProjectQueryDTO;
 import cn.itcast.wanxinp2p.common.domain.*;
 import cn.itcast.wanxinp2p.common.util.CodeNoUtil;
 import cn.itcast.wanxinp2p.transaction.agent.ConsumerApiAgent;
+import cn.itcast.wanxinp2p.transaction.agent.ContentSearchApiAgent;
 import cn.itcast.wanxinp2p.transaction.agent.DepositoryAgentApiAgent;
 import cn.itcast.wanxinp2p.transaction.common.constant.TransactionErrorCode;
 import cn.itcast.wanxinp2p.transaction.converter.ProjectConverter;
@@ -36,6 +37,10 @@ public class ProjectServiceImpl extends ServiceImpl<ProjectMapper, Project> impl
     
     @Autowired
     private ConfigService configService;
+
+    @Autowired
+    private ContentSearchApiAgent contentSearchApiAgent;
+
 
     @Override
     public ProjectDTO createProject(ProjectDTO projectDTO) {
@@ -135,6 +140,16 @@ public class ProjectServiceImpl extends ServiceImpl<ProjectMapper, Project> impl
         // 封装结果集
         return new PageVO<>(dtoList, projectIPage.getTotal(), pageNo, pageSize);
     }
+
+    @Override
+    public PageVO<ProjectDTO> queryProjects(ProjectQueryDTO projectQueryDTO, String order, Integer pageNo, Integer pageSize, String sortBy) {
+        RestResponse<PageVO<ProjectDTO>> esResponse = contentSearchApiAgent.queryProjectIndex(projectQueryDTO, pageNo, pageSize, sortBy, order);
+        if (!esResponse.isSuccessful()) {
+            throw new BusinessException(CommonErrorCode.UNKOWN);
+        }
+        return esResponse.getResult();
+    }
+
 
     @Override
     public String projectsApprovalStatus(Long id, String approveStatus) {
