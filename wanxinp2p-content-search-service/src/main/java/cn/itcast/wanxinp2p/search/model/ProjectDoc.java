@@ -15,7 +15,7 @@ import java.time.LocalDateTime;
  * 字段对齐 MySQL project_0/project_1 表 + ES mappings。
  */
 @Data
-@Document(indexName = "wanxinp2p_project")
+@Document(indexName = "${wanxinp2p.es.index}")
 public class ProjectDoc {
 
     /**
