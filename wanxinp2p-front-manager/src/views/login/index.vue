@@ -130,14 +130,8 @@ export default {
   /* Detail see https://github.com/PanJiaChen/vue-element-admin/pull/927 */
 
   $bg:#283443;
-  $light_gray:#fff;
-  $cursor: #fff;
-
-  @supports (-webkit-mask: none) and (not (cater-color: $cursor)) {
-    .login-container .el-input input {
-      color: #000;
-    }
-  }
+  $light_gray:#eee;
+  $cursor: #000;
 
   /* reset element-ui css */
   .login-container {
@@ -153,9 +147,9 @@ export default {
         -webkit-appearance: none;
         border-radius: 0px;
         padding: 12px 5px 12px 12px;
-        color: #000;
+        color: $cursor;
         height: 47px;
-        caret-color: #000;
+        caret-color: $cursor;
 
         &:-webkit-autofill {
           box-shadow: 0 0 0px 1000px $bg inset !important;

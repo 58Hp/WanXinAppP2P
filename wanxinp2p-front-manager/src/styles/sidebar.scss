@@ -61,28 +61,40 @@
       border: none;
       height: 100%;
       width: 100% !important;
+      background-color: $menuBg !important;
+      // 覆盖 Element Plus 默认白色菜单背景（升级 element-plus 后 background-color prop 失效）
+      --el-menu-bg-color: $menuBg;
+      --el-menu-text-color: $menuText;
+      --el-menu-hover-bg-color: $menuHover;
+      --el-menu-active-color: $menuActiveText;
     }
 
     // menu hover
     .submenu-title-noDropdown,
     .el-sub-menu__title {
+      color: $menuText !important;
       &:hover {
         background-color: $menuHover !important;
+        color: $menuActiveText !important;
       }
-    }
-
-    .is-active>.el-sub-menu__title {
-      color: $subMenuActiveText !important;
     }
 
     & .nest-menu .el-sub-menu>.el-sub-menu__title,
     & .el-sub-menu .el-menu-item {
       min-width: $sideBarWidth !important;
       background-color: $subMenuBg !important;
-
+      color: $menuText;
       &:hover {
         background-color: $subMenuHover !important;
+        color: $menuActiveText !important;
       }
+    }
+
+    .is-active>.el-sub-menu__title {
+      color: $menuActiveText !important;
+    }
+    .el-menu-item.is-active {
+      color: $menuActiveText !important;
     }
   }
 
