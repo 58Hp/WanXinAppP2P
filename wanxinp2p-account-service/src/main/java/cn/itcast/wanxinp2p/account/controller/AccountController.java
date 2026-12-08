@@ -47,7 +47,7 @@ public class AccountController implements AccountApi {
     }
 
     @Operation(
-            summary = "根据手机号查询账户信息",
+            summary = "C端根据手机号查询账户信息",
             parameters = {
                     @Parameter(name = "mobile", description = "手机号", required = true)
             }

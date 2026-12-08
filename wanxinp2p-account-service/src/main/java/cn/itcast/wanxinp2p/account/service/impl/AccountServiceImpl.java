@@ -74,7 +74,7 @@ public class AccountServiceImpl extends ServiceImpl<AccountMapper, Account> impl
         // 获取账户
         Account account = null;
         if (accountLoginDTO.getDomain().equalsIgnoreCase(AccountDomain.C_DOMAIN.getDomain())) {
-            account = findAccountByMobile(accountLoginDTO.getMobile());//获取c端用户
+            account = findCDomainAccountByMobile(accountLoginDTO.getMobile());//获取c端用户
         } else {
             account = getAccountByUsername(accountLoginDTO.getUsername());//获取b端用户
         }
@@ -98,15 +98,15 @@ public class AccountServiceImpl extends ServiceImpl<AccountMapper, Account> impl
      */
     @Override
     public AccountDTO getAccountByMobile(String mobile) {
-        Account account = findAccountByMobile(mobile);
+        Account account = findCDomainAccountByMobile(mobile);
         return account == null ? null : AccountConverter.INSTANCE.convertAccountEntityToDTO(account);
     }
 
     /**
      * 根据手机获取账户实体
      */
-    private Account findAccountByMobile(String mobile) {
-        return getOne(new QueryWrapper<Account>().lambda().eq(Account::getMobile, mobile));
+    private Account findCDomainAccountByMobile(String mobile) {
+        return getOne(new QueryWrapper<Account>().lambda().eq(Account::getMobile, mobile).eq(Account::getDomain, AccountDomain.C_DOMAIN.getDomain()));
     }
 
     /**

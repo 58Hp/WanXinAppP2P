@@ -106,6 +106,7 @@ export default {
 				}).then(res => {
 					uni.setStorageSync('loginData', data)
 					uni.setStorageSync('access_token', res.data.result.access_token)
+					uni.setStorageSync('refresh_token', res.data.result.refresh_token)
 					uni.switchTab({url: '/pages/main/main'});
 				}).catch(err => {
 					uni.showToast({
