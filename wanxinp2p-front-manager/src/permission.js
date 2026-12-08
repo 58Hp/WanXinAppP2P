@@ -36,9 +36,10 @@ router.beforeEach(async(to, from, next) => {
 
           next()
         } catch (error) {
-          // remove token and go to login page to re-login
+          // 验证失败：request.js 拦截器已尝试用 refresh_token 续签，走到这里说明续签也失败了
+          // 清空 token，跳转登录页重新登录
           await store.dispatch('user/resetToken')
-          ElMessage.error(error || 'Has Error')
+          ElMessage.error('登录已过期，请重新登录')
           next(`/login?redirect=${to.path}`)
           NProgress.done()
         }

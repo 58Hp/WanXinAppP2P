@@ -1,93 +1,103 @@
 import axios from 'axios'
-import {ElMessage, ElMessageBox} from 'element-plus'
+import {ElMessage} from 'element-plus'
 import store from '@/store'
 import {getToken} from '@/utils/auth'
 
-// create an axios instance
+// ============================================================
+// 第 3 层（请求编排）：axios 实例 + 拦截器
+// 职责：token 注入 + 401 无感续签重试
+// ============================================================
+
 const service = axios.create({
-    baseURL: 'http://127.0.0.1:53010/',
-  //baseURL: 'http://211.103.136.242:7141/', // process.env.VUE_APP_BASE_API, // url = base url + request url
-  // withCredentials: true, // send cookies when cross-domain requests
-  timeout: 5000 // request timeout
+  baseURL: 'http://127.0.0.1:53010/',
+  timeout: 5000
 })
 
-// request interceptor
+// ---- 续签协调器：单飞锁 + 请求队列 ----
+let isRefreshing = false
+let pendingRequests = []
+
+// 续签成功后，用新 token 重放所有挂起的请求
+function flushPendingRequests() {
+  pendingRequests.forEach(retry => retry())
+  pendingRequests = []
+}
+
+// 续签失败后，清 token 并跳登录
+async function redirectToLogin() {
+  await store.dispatch('user/resetToken')
+  ElMessage.error('登录已过期，请重新登录')
+  window.location.href = '/#/login'
+}
+
+// ---- 请求拦截器：注入 token ----
 service.interceptors.request.use(
   config => {
-    // do something before request is sent
     if (store.getters.token) {
-      // let each request carry token
-      // ['X-Token'] is a custom headers key
-      // please modify it according to the actual situation
-      config.headers['Authorization'] = `Bearer ` + getToken()
+      config.headers['Authorization'] = `Bearer ${getToken()}`
     }
-    if (config.url === '/uaa/oauth2/token') {
+    // OAuth2 token 接口用 x-www-form-urlencoded 编码
+    if (config.url && config.url.includes('/oauth2/token')) {
       config.headers['Content-Type'] = 'application/x-www-form-urlencoded'
-      config.transformRequest = function () {
-        let ret = ''
-        for (let it in config.data) {
-          ret += encodeURIComponent(it) + '=' + encodeURIComponent(config.data[it]) + '&'
-        }
-        return ret
-      }
+      config.transformRequest = [data => {
+        return Object.entries(data)
+          .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`)
+          .join('&')
+      }]
     }
+    // 兼容：若请求未传 body（data），则把 query 参数（params）补进 body
+    // 注意：本项目部分 post/put 接口只传 params，后端从 body 读参，删掉这行会导致 body 为空
     config.data = config.data ? config.data : config.params
     return config
   },
-  error => {
-    // do something with request error
-    console.log(error) // for debug
-    return Promise.reject(error)
-  }
+  error => Promise.reject(error)
 )
 
-// response interceptor
+// ---- 响应拦截器：业务错误 + 401 续签 ----
 service.interceptors.response.use(
-  /**
-   * If you want to get http information such as headers or status
-   * Please return  response => response
-  */
-
-  /**
-   * Determine the request status by custom code
-   * Here is just an example
-   * You can also judge the status by HTTP Status Code
-   */
   response => {
     const res = response.data
-    // if the custom code is not 20000, it is judged as an error.
-    if (res.code != 0) {
-      ElMessage({
-        message: res.message || 'Error',
-        type: 'error',
-        duration: 5 * 1000
-      })
+    if (res.code !== 0) {
+      ElMessage.error(res.msg || res.message || 'Error')
+      return Promise.reject(new Error(res.msg || res.message || 'Error'))
+    }
+    return res
+  },
+  async error => {
+    const { response, config } = error
+    const isUnauthorized = response && response.status === 401
+    // 排除 token 接口本身，避免续签请求又触发续签造成递归
+    const isTokenApi = config && config.url && config.url.includes('/oauth2/token')
 
-      // 50008: Illegal token; 50012: Other clients logged in; 50014: Token expired;
-      if (res.code === 50008 || res.code === 50012 || res.code === 50014) {
-        // to re-login
-        ElMessageBox.confirm('You have been logged out, you can cancel to stay on this page, or log in again', 'Confirm logout', {
-          confirmButtonText: 'Re-Login',
-          cancelButtonText: 'Cancel',
-          type: 'warning'
-        }).then(() => {
-          store.dispatch('user/resetToken').then(() => {
-            location.reload()
+    if (isUnauthorized && !isTokenApi) {
+      // 续签进行中：挂起当前请求，等续签完成统一重放
+      if (isRefreshing) {
+        return new Promise(resolve => {
+          pendingRequests.push(() => {
+            config.headers['Authorization'] = `Bearer ${getToken()}`
+            resolve(service(config))
           })
         })
       }
-      return Promise.reject(new Error(res.message || 'Error'))
-    } else {
-      return res
+
+      // 发起续签（单飞：同一时刻只允许一个续签请求）
+      isRefreshing = true
+      try {
+        await store.dispatch('user/refreshAccessToken')
+        flushPendingRequests()
+        // 用新 token 重试当前请求
+        config.headers['Authorization'] = `Bearer ${getToken()}`
+        return service(config)
+      } catch (e) {
+        pendingRequests = []
+        await redirectToLogin()
+        return Promise.reject(error)
+      } finally {
+        isRefreshing = false
+      }
     }
-  },
-  error => {
-    console.log('err' + error) // for debug
-    ElMessage({
-      message: error.message,
-      type: 'error',
-      duration: 5 * 1000
-    })
+
+    ElMessage.error(error.message)
     return Promise.reject(error)
   }
 )
