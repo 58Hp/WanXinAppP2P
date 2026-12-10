@@ -102,11 +102,8 @@ export default {
 					url: `transaction/projects/indexes/q?pageNo=${pageNo}&pageSize=${pageSize}`,
 					method: 'POST',
 					params:{
-						pageNo, pageSize,
-						//status:1,
-                        //projectStatus:'COLLECTING',
-                        startPeriod: this.searchData.startPeriod ? this.searchData.startPeriod*30 : undefined,
-                        endPeriod: this.searchData.endPeriod ? this.searchData.endPeriod*30 : undefined
+						startPeriod: this.searchData.startPeriod ? this.searchData.startPeriod*30 : undefined,
+						endPeriod: this.searchData.endPeriod ? this.searchData.endPeriod*30 : undefined
 					}
 				}).then(res =>{
 					if (res.data.code == 0) {
