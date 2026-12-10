@@ -6,7 +6,7 @@ import lombok.Getter;
 @AllArgsConstructor
 @Getter
 public enum MqTopic {
-    TP_GATEWAY_NOTIFY_AGENT_WITH_PERSIONAL_REGISTER("TP_GATEWAY_NOTIFY_AGENT", "PERSONAL_REGISTER");
+    TP_GATEWAY_NOTIFY_AGENT_WITH_PERSIONAL_REGISTER("TP_GATEWAY_NOTIFY", "PERSONAL_REGISTER");
 
     String topic;
     String tag;
