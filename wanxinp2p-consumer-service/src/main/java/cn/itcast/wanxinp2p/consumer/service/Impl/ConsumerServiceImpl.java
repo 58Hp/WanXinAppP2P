@@ -159,8 +159,7 @@ public class ConsumerServiceImpl extends ServiceImpl<ConsumerMapper, Consumer> i
     }
 
     private Consumer getByRequestNo(String requestNo) {
-        return getOne(Wrappers.
-                <Consumer>lambdaQuery().eq(Consumer::getRequestNo, requestNo));
+        return getOne(Wrappers.<Consumer>lambdaQuery().eq(Consumer::getRequestNo, requestNo));
     }
 
 }

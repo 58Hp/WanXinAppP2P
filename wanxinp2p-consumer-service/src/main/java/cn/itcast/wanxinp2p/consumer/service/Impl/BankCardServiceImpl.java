@@ -14,17 +14,25 @@ public class BankCardServiceImpl extends ServiceImpl<BankCardMapper, BankCard> i
 
     @Override
     public BankCardDTO getByConsumerId(Long consumerId) {
-        BankCard bankCard = getOne(new QueryWrapper<BankCard>().lambda()
-                .eq(BankCard::getConsumerId, consumerId));
+        BankCard bankCard = getOne(new QueryWrapper<BankCard>().lambda().eq(BankCard::getConsumerId, consumerId));
         return BankCardConverter.INSTANCE.convertBankCardEntityToDTO(bankCard);
     }
 
     @Override
     public BankCardDTO getByCardNumber(String cardNumber) {
-        BankCard bankCard = getOne(new QueryWrapper<BankCard>().lambda()
-                .eq(BankCard::getCardNumber, cardNumber));
+        BankCard bankCard = getOne(new QueryWrapper<BankCard>().lambda().eq(BankCard::getCardNumber, cardNumber));
         return BankCardConverter.INSTANCE.convertBankCardEntityToDTO(bankCard);
     }
 
+    /**
+     * 获取用户银行卡信息
+     * @param mobile 手机号
+     * @return
+     */
+    @Override
+    public BankCardDTO getByMobile(String mobile){
+        BankCard bankCard = getOne(new QueryWrapper<BankCard>().lambda().eq(BankCard::getMobile, mobile));
+        return BankCardConverter.INSTANCE.convertBankCardEntityToDTO(bankCard);
+    }
 }
 

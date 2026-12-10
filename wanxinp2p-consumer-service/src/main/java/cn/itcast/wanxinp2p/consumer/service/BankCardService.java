@@ -22,4 +22,11 @@ public interface BankCardService extends IService<BankCard> {
      */
     BankCardDTO getByCardNumber(String cardNumber);
 
+
+    /**
+     * 获取用户银行卡信息
+     * @param mobile 手机号
+     * @return
+     */
+    BankCardDTO getByMobile(String mobile);
 }

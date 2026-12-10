@@ -1,9 +1,6 @@
 package cn.itcast.wanxinp2p.api.consumer;
 
-import cn.itcast.wanxinp2p.api.consumer.model.BorrowerDTO;
-import cn.itcast.wanxinp2p.api.consumer.model.ConsumerDTO;
-import cn.itcast.wanxinp2p.api.consumer.model.ConsumerRegisterDTO;
-import cn.itcast.wanxinp2p.api.consumer.model.ConsumerRequest;
+import cn.itcast.wanxinp2p.api.consumer.model.*;
 import cn.itcast.wanxinp2p.api.depository.model.GatewayRequest;
 import cn.itcast.wanxinp2p.common.domain.RestResponse;
 
@@ -42,4 +39,9 @@ public interface ConsumerApi {
      */
     RestResponse<BorrowerDTO> getBorrower(Long id);
 
+    /**
+     * 当前用户银行卡信息
+     * @return
+     */
+    RestResponse<BankCardDTO> getConsumerBankCard();
 }

@@ -1,19 +1,18 @@
 package cn.itcast.wanxinp2p.consumer.controller;
 
 import cn.itcast.wanxinp2p.api.consumer.ConsumerApi;
-import cn.itcast.wanxinp2p.api.consumer.model.BorrowerDTO;
-import cn.itcast.wanxinp2p.api.consumer.model.ConsumerDTO;
-import cn.itcast.wanxinp2p.api.consumer.model.ConsumerRegisterDTO;
-import cn.itcast.wanxinp2p.api.consumer.model.ConsumerRequest;
+import cn.itcast.wanxinp2p.api.consumer.model.*;
 import cn.itcast.wanxinp2p.api.depository.model.GatewayRequest;
 import cn.itcast.wanxinp2p.common.domain.RestResponse;
 import cn.itcast.wanxinp2p.common.util.SecurityUtil;
+import cn.itcast.wanxinp2p.consumer.service.BankCardService;
 import cn.itcast.wanxinp2p.consumer.service.ConsumerService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -22,6 +21,9 @@ public class ConsumerController implements ConsumerApi {
 
     @Resource
     ConsumerService consumerService;
+
+    @Autowired
+    private BankCardService bankCardService;
 
     @Override
     @Operation(description = "用户注册",
@@ -69,4 +71,12 @@ public class ConsumerController implements ConsumerApi {
         return null;
     }
 
+    @Override
+    @Operation(description = "获取当前登录用户的银行卡信息")
+    @GetMapping("/my/bank-cards")
+    public RestResponse<BankCardDTO> getConsumerBankCard() {
+        String mobile = SecurityUtil.getCurrentMobile();
+        BankCardDTO bankCardDTO = bankCardService.getByMobile(mobile);
+        return RestResponse.success(bankCardDTO);
+    }
 }
