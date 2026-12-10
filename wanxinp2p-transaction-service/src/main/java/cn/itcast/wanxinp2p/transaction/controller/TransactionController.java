@@ -3,6 +3,7 @@ package cn.itcast.wanxinp2p.transaction.controller;
 import cn.itcast.wanxinp2p.api.transaction.TransactionApi;
 import cn.itcast.wanxinp2p.api.transaction.model.ProjectDTO;
 import cn.itcast.wanxinp2p.api.transaction.model.ProjectQueryDTO;
+import cn.itcast.wanxinp2p.api.transaction.model.TenderOverviewDTO;
 import cn.itcast.wanxinp2p.common.domain.PageVO;
 import cn.itcast.wanxinp2p.common.domain.RestResponse;
 import cn.itcast.wanxinp2p.transaction.service.ProjectService;
@@ -11,6 +12,8 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Schema;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 @RestController
 public class TransactionController implements TransactionApi {
@@ -68,6 +71,20 @@ public class TransactionController implements TransactionApi {
     public RestResponse<String> projectsApprovalStatus(@PathVariable("id") Long id, @PathVariable("approveStatus") String approveStatus) {
         String result = projectService.projectsApprovalStatus(id, approveStatus);
         return RestResponse.success(result);
+    }
+
+    @Override
+    @Operation(description = "通过ids获取多个标的")
+    @GetMapping("/projects/{ids}")
+    public RestResponse<List<ProjectDTO>> queryProjectsIds(@PathVariable String ids) {
+        return null;
+    }
+
+    @Override
+    @Operation(description = "根据标的id查询投标记录")
+    @GetMapping("/tenders/projects/{id}")
+    public RestResponse<List<TenderOverviewDTO>> queryTendersByProjectId(@PathVariable Long id) {
+        return null;
     }
 
 }

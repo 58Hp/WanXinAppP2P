@@ -2,8 +2,11 @@ package cn.itcast.wanxinp2p.api.transaction;
 
 import cn.itcast.wanxinp2p.api.transaction.model.ProjectDTO;
 import cn.itcast.wanxinp2p.api.transaction.model.ProjectQueryDTO;
+import cn.itcast.wanxinp2p.api.transaction.model.TenderOverviewDTO;
 import cn.itcast.wanxinp2p.common.domain.PageVO;
 import cn.itcast.wanxinp2p.common.domain.RestResponse;
+
+import java.util.List;
 
 /**
  * <P>
@@ -52,5 +55,19 @@ public interface TransactionApi{
      * @return
      */
     RestResponse<String> projectsApprovalStatus(Long id, String approveStatus);
+
+    /**
+     * 通过ids获取多个标的
+     * @param ids
+     * @return
+     */
+    RestResponse<List<ProjectDTO>> queryProjectsIds(String ids);
+
+    /**
+     * 根据标的id查询投标记录
+     * @param id
+     * @return
+     */
+    RestResponse<List<TenderOverviewDTO>> queryTendersByProjectId(Long id);
 
 }

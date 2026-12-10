@@ -11,15 +11,6 @@ spring:
       config:
         server-addr: 127.0.0.1:8848
     gateway:
-      globalcors:
-        add-to-simple-url-handler-mapping: true
-        cors-configurations:
-          '[/**]':
-            allowedOriginPatterns: "*"
-            allowedMethods: "*"
-            allowedHeaders: "*"
-            allowCredentials: true
-            maxAge: 18000
       routes:
         - id: consumer-service
           uri: lb://consumer-service
