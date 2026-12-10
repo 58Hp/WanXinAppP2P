@@ -58,7 +58,8 @@ function rawRequest(url, params, method) {
 				? 'application/x-www-form-urlencoded'
 				: 'application/json'
 		}
-		if (token) {
+		// token 端点走 client_id/client_secret 认证，不要带 Bearer access_token（否则过期的 JWT 会被网关先拒掉）
+		if (token && url !== 'uaa/oauth2/token') {
 			header['Authorization'] = `Bearer ${token}`
 		}
 		uni.request({
