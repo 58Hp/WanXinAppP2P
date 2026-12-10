@@ -10,12 +10,12 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 /**
- * 标的信息 ES 文档实体（对应索引 wanxinp2p_project）
  * <p>
- * 字段对齐 MySQL project_0/project_1 表 + ES mappings。
+ * 标的信息 ES 文档实体
+ * <p>
  */
 @Data
-@Document(indexName = "${wanxinp2p.es.index}")
+@Document(indexName = "#{@esProperties.wanxinp2pIndex}")
 public class ProjectDoc {
 
     /**
