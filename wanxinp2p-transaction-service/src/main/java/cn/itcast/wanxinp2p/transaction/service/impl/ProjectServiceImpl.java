@@ -11,7 +11,9 @@ import cn.itcast.wanxinp2p.transaction.agent.DepositoryAgentApiAgent;
 import cn.itcast.wanxinp2p.transaction.common.constant.TransactionErrorCode;
 import cn.itcast.wanxinp2p.transaction.converter.ProjectConverter;
 import cn.itcast.wanxinp2p.transaction.entity.Project;
+import cn.itcast.wanxinp2p.transaction.entity.Tender;
 import cn.itcast.wanxinp2p.transaction.mapper.ProjectMapper;
+import cn.itcast.wanxinp2p.transaction.mapper.TenderMapper;
 import cn.itcast.wanxinp2p.transaction.service.ConfigService;
 import cn.itcast.wanxinp2p.transaction.service.ProjectService;
 import com.alibaba.cloud.commons.lang.StringUtils;
@@ -23,7 +25,10 @@ import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 @Service
@@ -40,6 +45,9 @@ public class ProjectServiceImpl extends ServiceImpl<ProjectMapper, Project> impl
 
     @Autowired
     private ContentSearchApiAgent contentSearchApiAgent;
+
+    @Autowired
+    private TenderMapper tenderMapper;
 
 
     @Override
@@ -169,6 +177,49 @@ public class ProjectServiceImpl extends ServiceImpl<ProjectMapper, Project> impl
         }
         // 5.失败抛出一个业务异常
         throw new BusinessException(TransactionErrorCode.E_150113);
+    }
+
+    @Override
+    public List<ProjectDTO> queryProjectsIds(String ids) {
+        //1.构造查询条件
+        QueryWrapper<Project> queryWrapper = new QueryWrapper<>();
+        List<Long> list = new ArrayList<>();
+        Arrays.asList(ids.split(",")).forEach(str -> {
+            list.add(Long.parseLong(str));
+        });
+        queryWrapper.lambda().in(Project::getId, list);
+        //2.执行查询
+        List<Project> projects = list(queryWrapper);
+        List<ProjectDTO> dtos = new ArrayList<>();
+        //3.实体转DTO并封装信息
+        for (Project project : projects) {
+            // 实体转换为DTO
+            ProjectDTO projectDTO = ProjectConverter.INSTANCE.convertProjectEntityToDTO(project);
+            // 封装剩余额度
+            projectDTO.setRemainingAmount(getProjectRemainingAmount(project));
+            // 封装标的已投记录数
+            projectDTO.setTenderCount(tenderMapper.selectCount(Wrappers.<Tender>lambdaQuery().eq(Tender::getProjectId,project.getId())).intValue());
+            dtos.add(projectDTO);
+        }
+        return dtos;
+    }
+
+    /**
+     * 获取标的剩余可投额度
+     *
+     * @param project
+     * @return
+     */
+    private BigDecimal getProjectRemainingAmount(Project project) {
+        // 根据标的id在投标表查询已投金额
+        List<BigDecimal> decimalList = tenderMapper.selectAmountInvestedByProjectId(project.getId());
+        // 求和结果集
+        BigDecimal amountInvested = new BigDecimal("0.0");
+        for (BigDecimal d : decimalList) {
+            amountInvested = amountInvested.add(d);
+        }
+        // 得到剩余额度
+        return project.getAmount().subtract(amountInvested);
     }
 
 }

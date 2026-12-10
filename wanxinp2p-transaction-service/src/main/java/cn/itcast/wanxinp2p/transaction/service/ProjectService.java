@@ -4,6 +4,8 @@ import cn.itcast.wanxinp2p.api.transaction.model.ProjectDTO;
 import cn.itcast.wanxinp2p.api.transaction.model.ProjectQueryDTO;
 import cn.itcast.wanxinp2p.common.domain.PageVO;
 
+import java.util.List;
+
 /**
  * <P>
  * 交易中心service接口
@@ -35,5 +37,12 @@ public interface ProjectService {
      * @return String
      */
     String projectsApprovalStatus(Long id, String approveStatus);
+
+    /**
+     * 通过ids获取多个标的
+     * @param ids
+     * @return
+     */
+    List<ProjectDTO> queryProjectsIds(String ids);
 
 }
