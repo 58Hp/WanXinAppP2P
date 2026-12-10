@@ -1,7 +1,5 @@
 package cn.itcast.wanxinp2p.api.consumer.model;
 
-import cn.itcast.wanxinp2p.common.annotation.Sensitive;
-import cn.itcast.wanxinp2p.common.constant.SensitiveType;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
@@ -20,7 +18,6 @@ public class BorrowerDTO {
 	private String fullname;
 
 	@Schema(description ="身份证号")
-	@Sensitive(SensitiveType.ID_CARD)
 	private String idNumber;
 
 	@Schema(description ="手机号")

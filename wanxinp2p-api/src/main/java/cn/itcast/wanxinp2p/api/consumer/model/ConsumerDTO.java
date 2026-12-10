@@ -1,7 +1,5 @@
 package cn.itcast.wanxinp2p.api.consumer.model;
 
-import cn.itcast.wanxinp2p.common.annotation.Sensitive;
-import cn.itcast.wanxinp2p.common.constant.SensitiveType;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
@@ -22,7 +20,6 @@ public class ConsumerDTO {
 	private String fullname;
 
 	@Schema(title = "身份证号")
-	@Sensitive(SensitiveType.ID_CARD)
 	private String idNumber;
 
 	@Schema(title = "用户编码，用户在存管系统标识，不允许重复")
