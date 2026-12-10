@@ -57,8 +57,8 @@ public class ConsumerController implements ConsumerApi {
     @Override
     @Operation(description = "获取当前登录用户信息")
     @GetMapping("/l/currConsumer")
-    public RestResponse<ConsumerDTO> getCurrConsumer() {
-        ConsumerDTO consumerDTO = consumerService.getByMobile(SecurityUtil.getCurrentMobile());
+    public RestResponse<ConsumerDTO> getCurrConsumer(@RequestParam("mobile") String mobile) {
+        ConsumerDTO consumerDTO = consumerService.getByMobile(mobile);
         return RestResponse.success(consumerDTO);
     }
 

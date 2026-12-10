@@ -30,7 +30,7 @@ public interface ConsumerApi {
      * 获得当前登录用户
      * @return
      */
-    RestResponse<ConsumerDTO> getCurrConsumer();
+    RestResponse<ConsumerDTO> getCurrConsumer(String mobile);
 
     /**
      * 获取借款人用户信息

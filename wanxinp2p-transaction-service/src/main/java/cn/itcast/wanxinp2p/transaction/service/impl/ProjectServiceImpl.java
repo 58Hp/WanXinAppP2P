@@ -5,6 +5,7 @@ import cn.itcast.wanxinp2p.api.transaction.model.ProjectDTO;
 import cn.itcast.wanxinp2p.api.transaction.model.ProjectQueryDTO;
 import cn.itcast.wanxinp2p.common.domain.*;
 import cn.itcast.wanxinp2p.common.util.CodeNoUtil;
+import cn.itcast.wanxinp2p.common.util.SecurityUtil;
 import cn.itcast.wanxinp2p.transaction.agent.ConsumerApiAgent;
 import cn.itcast.wanxinp2p.transaction.agent.ContentSearchApiAgent;
 import cn.itcast.wanxinp2p.transaction.agent.DepositoryAgentApiAgent;
@@ -52,7 +53,7 @@ public class ProjectServiceImpl extends ServiceImpl<ProjectMapper, Project> impl
 
     @Override
     public ProjectDTO createProject(ProjectDTO projectDTO) {
-        RestResponse<ConsumerDTO> consumerRsp = consumerApiAgent.getCurrConsumer();
+        RestResponse<ConsumerDTO> consumerRsp = consumerApiAgent.getCurrConsumer(SecurityUtil.getCurrentMobile());
         ConsumerDTO consumerDTO = consumerRsp.getResult();
         // 设置用户编码
         projectDTO.setUserNo(consumerDTO.getUserNo());

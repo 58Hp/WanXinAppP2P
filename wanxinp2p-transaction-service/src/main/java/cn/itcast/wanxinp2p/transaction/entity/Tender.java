@@ -29,7 +29,7 @@ public class Tender implements Serializable {
     /**
      * 主键
      */
-    @TableId(value = "ID", type = IdType.INPUT)
+    @TableId(value = "ID", type = IdType.ASSIGN_ID)
     private Long id;
 
     /**
