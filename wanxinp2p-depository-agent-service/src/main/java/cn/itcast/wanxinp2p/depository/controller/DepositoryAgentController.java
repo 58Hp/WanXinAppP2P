@@ -2,7 +2,10 @@ package cn.itcast.wanxinp2p.depository.controller;
 
 import cn.itcast.wanxinp2p.api.consumer.model.ConsumerRequest;
 import cn.itcast.wanxinp2p.api.depository.DepositoryAgentApi;
+import cn.itcast.wanxinp2p.api.depository.model.DepositoryBaseResponse;
+import cn.itcast.wanxinp2p.api.depository.model.DepositoryResponseDTO;
 import cn.itcast.wanxinp2p.api.depository.model.GatewayRequest;
+import cn.itcast.wanxinp2p.api.transaction.model.ProjectDTO;
 import cn.itcast.wanxinp2p.common.domain.RestResponse;
 import cn.itcast.wanxinp2p.depository.service.DepositoryRecordService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -32,4 +35,19 @@ public class DepositoryAgentController implements DepositoryAgentApi {
     public RestResponse<GatewayRequest> createConsumer(@RequestBody ConsumerRequest consumerRequest) {
         return RestResponse.success(depositoryRecordService.createConsumer(consumerRequest));
     }
+
+    @Override
+    @Operation(summary = "向银行存管系统发送标的信息", parameters = {
+            @Parameter(name = "projectDTO", description = "向银行存管系统发送标的信息", required = true, schema = @Schema(implementation = ProjectDTO.class))
+    })
+    @PostMapping("/l/create-project")
+    public RestResponse<String> createProject(@RequestBody ProjectDTO projectDTO) {
+        DepositoryResponseDTO<DepositoryBaseResponse> depositoryResponse =
+                depositoryRecordService.createProject(projectDTO);
+        RestResponse<String> restResponse = new RestResponse<String>();
+        restResponse.setResult(depositoryResponse.getRespData().getRespCode());
+        restResponse.setMsg(depositoryResponse.getRespData().getRespMsg());
+        return restResponse;
+    }
+
 }
