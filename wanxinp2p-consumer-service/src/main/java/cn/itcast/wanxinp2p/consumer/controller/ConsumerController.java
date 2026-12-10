@@ -1,6 +1,7 @@
 package cn.itcast.wanxinp2p.consumer.controller;
 
 import cn.itcast.wanxinp2p.api.consumer.ConsumerApi;
+import cn.itcast.wanxinp2p.api.consumer.model.BorrowerDTO;
 import cn.itcast.wanxinp2p.api.consumer.model.ConsumerDTO;
 import cn.itcast.wanxinp2p.api.consumer.model.ConsumerRegisterDTO;
 import cn.itcast.wanxinp2p.api.consumer.model.ConsumerRequest;
@@ -57,6 +58,15 @@ public class ConsumerController implements ConsumerApi {
     public RestResponse<ConsumerDTO> getCurrConsumer() {
         ConsumerDTO consumerDTO = consumerService.getByMobile(SecurityUtil.getCurrentMobile());
         return RestResponse.success(consumerDTO);
+    }
+
+    @Override
+    @Operation(description = "获取借款人用户信息", parameters = {
+            @Parameter(name = "id", description = "用户标识", required = true)
+    })
+    @GetMapping("/my/borrowers/{id}")
+    public RestResponse<BorrowerDTO> getBorrower(@PathVariable Long id) {
+        return null;
     }
 
 }
