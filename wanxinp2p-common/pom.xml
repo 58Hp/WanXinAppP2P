@@ -17,6 +17,12 @@
             <artifactId>fastjson</artifactId>
         </dependency>
 
+        <!-- Jackson（脱敏注解 @Sensitive 用），版本由 Spring Boot 管理 -->
+        <dependency>
+            <groupId>com.fasterxml.jackson.core</groupId>
+            <artifactId>jackson-databind</artifactId>
+        </dependency>
+
         <dependency>
             <groupId>org.projectlombok</groupId>
             <artifactId>lombok</artifactId>
