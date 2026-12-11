@@ -93,6 +93,7 @@ public class ProjectServiceImpl extends ServiceImpl<ProjectMapper, Project> impl
         QueryWrapper<Project> queryWrapper = new QueryWrapper<>();
         queryWrapper.lambda().eq(Project::getConsumerId,  consumerDTO.getId());
         project.setName(consumerDTO.getFullname() + sex + "第" + (count(queryWrapper) + 1) + "次借款");
+        project.setModifyDate(LocalDateTime.now());
         // 保存到数据库
         save(project);
         // 设置主键
