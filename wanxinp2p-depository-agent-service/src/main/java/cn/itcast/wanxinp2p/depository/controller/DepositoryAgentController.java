@@ -40,7 +40,7 @@ public class DepositoryAgentController implements DepositoryAgentApi {
     @Operation(summary = "向银行存管系统发送标的信息", parameters = {
             @Parameter(name = "projectDTO", description = "向银行存管系统发送标的信息", required = true, schema = @Schema(implementation = ProjectDTO.class))
     })
-    @PostMapping("/l/create-project")
+    @PostMapping("/l/createProject")
     public RestResponse<String> createProject(@RequestBody ProjectDTO projectDTO) {
         DepositoryResponseDTO<DepositoryBaseResponse> depositoryResponse =
                 depositoryRecordService.createProject(projectDTO);

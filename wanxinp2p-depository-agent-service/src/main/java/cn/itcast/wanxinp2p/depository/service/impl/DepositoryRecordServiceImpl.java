@@ -138,6 +138,7 @@ public class DepositoryRecordServiceImpl extends ServiceImpl<DepositoryRecordMap
         // 发送请求, 获取结果, 如果检验签名失败, 拦截器会在结果中放入: "signature", "false"
         DepositoryResponseDTO<DepositoryBaseResponse> depositoryResponse =
                 depositoryApiAgent.createProject(serviceName, platformNo, null, reqData);
+        depositoryRecord.setResponseData(JSON.toJSONString(depositoryResponse));
         // 响应后, 根据结果更新数据库( 进行签名判断 )
         // 判断签名(signature)是为 false, 如果是说明验签失败!
         if (!"false".equals(depositoryResponse.getSignature())) {
