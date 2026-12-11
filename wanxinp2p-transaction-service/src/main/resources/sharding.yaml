@@ -1,5 +1,8 @@
 # ShardingSphere-JDBC 分库分表 + 读写分离配置（transaction 交易中心）
-# 分片：2 库（p2p_transaction_0/1） × 每库 2 表（_0/_1），分片键 project=ID、tender=PROJECT_ID、claim=CONSUMER_ID
+# 分片：2 库（p2p_transaction_0/1） × 每库 2 表（_0/_1）= 4 分片
+#   - 库分片：% 2（bit0）→ ds_0/ds_1
+#   - 表分片：(值 >> 1) % 2（bit1）→ _0/_1
+#   库、表用不同的 bit 去相关化，让 4 张表都能落到数据（原来库表都用 %2 是绑定的，只有 2 张表在用）
 # 读写分离：每库一主一从，主库 3307 写、从库 3308 读
 dataSources:
   write_ds_0:
@@ -77,7 +80,7 @@ rules:
       project-table-inline:
         type: INLINE
         props:
-          algorithm-expression: project_${ID % 2}
+          algorithm-expression: project_${(ID >> 1) % 2}
       tender-db-inline:
         type: INLINE
         props:
@@ -85,7 +88,7 @@ rules:
       tender-table-inline:
         type: INLINE
         props:
-          algorithm-expression: tender_${PROJECT_ID % 2}
+          algorithm-expression: tender_${(PROJECT_ID >> 1) % 2}
       claim-db-inline:
         type: INLINE
         props:
@@ -93,7 +96,7 @@ rules:
       claim-table-inline:
         type: INLINE
         props:
-          algorithm-expression: claim_${CONSUMER_ID % 2}
+          algorithm-expression: claim_${(CONSUMER_ID >> 1) % 2}
     keyGenerators:
       snowflake:
         type: SNOWFLAKE
