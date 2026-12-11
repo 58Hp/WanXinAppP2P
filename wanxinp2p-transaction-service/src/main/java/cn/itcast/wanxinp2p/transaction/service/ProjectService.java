@@ -2,6 +2,7 @@ package cn.itcast.wanxinp2p.transaction.service;
 
 import cn.itcast.wanxinp2p.api.transaction.model.ProjectDTO;
 import cn.itcast.wanxinp2p.api.transaction.model.ProjectQueryDTO;
+import cn.itcast.wanxinp2p.api.transaction.model.TenderOverviewDTO;
 import cn.itcast.wanxinp2p.common.domain.PageVO;
 
 import java.util.List;
@@ -44,5 +45,12 @@ public interface ProjectService {
      * @return
      */
     List<ProjectDTO> queryProjectsIds(String ids);
+
+    /**
+     * 根据标的id查询投标记录
+     * @param id
+     * @return
+     */
+    List<TenderOverviewDTO> queryTendersByProjectId(Long id);
 
 }

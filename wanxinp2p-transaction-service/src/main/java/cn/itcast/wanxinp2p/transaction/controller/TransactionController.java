@@ -85,7 +85,7 @@ public class TransactionController implements TransactionApi {
     @Operation(description = "根据标的id查询投标记录")
     @GetMapping("/tenders/projects/{id}")
     public RestResponse<List<TenderOverviewDTO>> queryTendersByProjectId(@PathVariable Long id) {
-        return null;
+        return RestResponse.success(projectService.queryTendersByProjectId(id));
     }
 
 }

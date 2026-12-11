@@ -3,14 +3,17 @@ package cn.itcast.wanxinp2p.transaction.service.impl;
 import cn.itcast.wanxinp2p.api.consumer.model.ConsumerDTO;
 import cn.itcast.wanxinp2p.api.transaction.model.ProjectDTO;
 import cn.itcast.wanxinp2p.api.transaction.model.ProjectQueryDTO;
+import cn.itcast.wanxinp2p.api.transaction.model.TenderOverviewDTO;
 import cn.itcast.wanxinp2p.common.domain.*;
 import cn.itcast.wanxinp2p.common.util.CodeNoUtil;
+import cn.itcast.wanxinp2p.common.util.CommonUtil;
 import cn.itcast.wanxinp2p.common.util.SecurityUtil;
 import cn.itcast.wanxinp2p.transaction.agent.ConsumerApiAgent;
 import cn.itcast.wanxinp2p.transaction.agent.ContentSearchApiAgent;
 import cn.itcast.wanxinp2p.transaction.agent.DepositoryAgentApiAgent;
 import cn.itcast.wanxinp2p.transaction.common.constant.TransactionErrorCode;
 import cn.itcast.wanxinp2p.transaction.converter.ProjectConverter;
+import cn.itcast.wanxinp2p.transaction.converter.TenderConverter;
 import cn.itcast.wanxinp2p.transaction.entity.Project;
 import cn.itcast.wanxinp2p.transaction.entity.Tender;
 import cn.itcast.wanxinp2p.transaction.mapper.ProjectMapper;
@@ -221,6 +224,23 @@ public class ProjectServiceImpl extends ServiceImpl<ProjectMapper, Project> impl
         }
         // 得到剩余额度
         return project.getAmount().subtract(amountInvested);
+    }
+
+    @Override
+    public List<TenderOverviewDTO> queryTendersByProjectId(Long id) {
+        List<Tender> tenderList = tenderMapper.selectList(Wrappers.<Tender>lambdaQuery().eq(Tender::getProjectId,id));
+        if(tenderList.isEmpty()){
+            return new ArrayList<>();
+        }
+        List<TenderOverviewDTO> tenderOverviewDTOList = new ArrayList<>();
+        tenderList.forEach(tender -> {
+            TenderOverviewDTO tenderOverviewDTO = TenderConverter.INSTANCE.convertTenderEntityToOverviewDTO(tender);
+            tenderOverviewDTO.setConsumerUsername(CommonUtil
+
+                    .hiddenMobile(tenderOverviewDTO.getConsumerUsername()));
+            tenderOverviewDTOList.add(tenderOverviewDTO);
+        });
+        return tenderOverviewDTOList;
     }
 
 }
