@@ -11,8 +11,10 @@ import java.time.LocalDateTime;
 
 /**
  * <p>
- * 标的信息 ES 文档实体
+ * 标的信息 ES 文档实体（字段名对齐 Logstash 同步后的小写格式）
  * <p>
+ * 注意：Logstash 9.x 会把字段名强制小写（createDate → createdate），
+ * 所以这里用 @Field(name = "小写名") 显式映射，和 ES 索引实际字段对齐。
  */
 @Data
 @Document(indexName = "#{@esProperties.wanxinp2pIndex}")
@@ -27,19 +29,19 @@ public class ProjectDoc {
     /**
      * 发标人用户标识
      */
-    @Field(type = FieldType.Long)
+    @Field(name = "consumerid", type = FieldType.Long)
     private Long consumerId;
 
     /**
      * 发标人用户编码
      */
-    @Field(type = FieldType.Keyword)
+    @Field(name = "userno", type = FieldType.Keyword)
     private String userNo;
 
     /**
      * 标的编码
      */
-    @Field(type = FieldType.Keyword)
+    @Field(name = "projectno", type = FieldType.Keyword)
     private String projectNo;
 
     /**
@@ -69,25 +71,25 @@ public class ProjectDoc {
     /**
      * 年化利率(投资人视图)
      */
-    @Field(type = FieldType.Double)
+    @Field(name = "annualrate", type = FieldType.Double)
     private BigDecimal annualRate;
 
     /**
      * 年化利率(借款人视图)
      */
-    @Field(type = FieldType.Double)
+    @Field(name = "borrowerannualrate", type = FieldType.Double)
     private BigDecimal borrowerAnnualRate;
 
     /**
      * 年化利率(平台佣金，利差)
      */
-    @Field(type = FieldType.Double)
+    @Field(name = "commissionannualrate", type = FieldType.Double)
     private BigDecimal commissionAnnualRate;
 
     /**
      * 还款方式
      */
-    @Field(type = FieldType.Keyword)
+    @Field(name = "repaymentway", type = FieldType.Keyword)
     private String repaymentWay;
 
     /**
@@ -99,19 +101,19 @@ public class ProjectDoc {
     /**
      * 标的状态
      */
-    @Field(type = FieldType.Keyword)
+    @Field(name = "projectstatus", type = FieldType.Keyword)
     private String projectStatus;
 
     /**
      * 创建时间
      */
-    @Field(type = FieldType.Date)
+    @Field(name = "createdate", type = FieldType.Date)
     private LocalDateTime createDate;
 
     /**
      * 修改时间（用于增量同步）
      */
-    @Field(type = FieldType.Date)
+    @Field(name = "modifydate", type = FieldType.Date)
     private LocalDateTime modifyDate;
 
     /**
@@ -123,6 +125,6 @@ public class ProjectDoc {
     /**
      * 是否是债权出让标
      */
-    @Field(type = FieldType.Integer)
+    @Field(name = "isassignment", type = FieldType.Integer)
     private Integer isAssignment;
 }
