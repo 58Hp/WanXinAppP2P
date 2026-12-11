@@ -1,9 +1,7 @@
 package cn.itcast.wanxinp2p.transaction.controller;
 
 import cn.itcast.wanxinp2p.api.transaction.TransactionApi;
-import cn.itcast.wanxinp2p.api.transaction.model.ProjectDTO;
-import cn.itcast.wanxinp2p.api.transaction.model.ProjectQueryDTO;
-import cn.itcast.wanxinp2p.api.transaction.model.TenderOverviewDTO;
+import cn.itcast.wanxinp2p.api.transaction.model.*;
 import cn.itcast.wanxinp2p.common.domain.PageVO;
 import cn.itcast.wanxinp2p.common.domain.RestResponse;
 import cn.itcast.wanxinp2p.transaction.service.ProjectService;
@@ -88,4 +86,13 @@ public class TransactionController implements TransactionApi {
         return RestResponse.success(projectService.queryTendersByProjectId(id));
     }
 
+    @Override
+    @Operation(description = "用户投标", parameters = {
+    @Parameter(name = "projectInvestDTO", description = "投标信息",
+            required = true, schema = @Schema(implementation = ProjectInvestDTO.class))
+    })
+    @PostMapping("/my/tenders")
+    public RestResponse<TenderDTO> createTender(@RequestBody ProjectInvestDTO projectInvestDTO){
+        return null;
+    }
 }

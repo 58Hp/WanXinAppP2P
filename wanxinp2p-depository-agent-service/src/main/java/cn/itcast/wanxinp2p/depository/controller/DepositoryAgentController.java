@@ -5,6 +5,7 @@ import cn.itcast.wanxinp2p.api.depository.DepositoryAgentApi;
 import cn.itcast.wanxinp2p.api.depository.model.DepositoryBaseResponse;
 import cn.itcast.wanxinp2p.api.depository.model.DepositoryResponseDTO;
 import cn.itcast.wanxinp2p.api.depository.model.GatewayRequest;
+import cn.itcast.wanxinp2p.api.depository.model.UserAutoPreTransactionRequest;
 import cn.itcast.wanxinp2p.api.transaction.model.ProjectDTO;
 import cn.itcast.wanxinp2p.common.domain.RestResponse;
 import cn.itcast.wanxinp2p.depository.service.DepositoryRecordService;
@@ -48,6 +49,15 @@ public class DepositoryAgentController implements DepositoryAgentApi {
         restResponse.setResult(depositoryResponse.getRespData().getRespCode());
         restResponse.setMsg(depositoryResponse.getRespData().getRespMsg());
         return restResponse;
+    }
+
+    @Override
+    @Operation(summary = "预授权处理", parameters = {
+            @Parameter(name = "userAutoPreTransactionRequest", description = "平台向存管系统发送标的信息", required = true, schema = @Schema(implementation = UserAutoPreTransactionRequest.class))
+    })
+    @PostMapping("/l/user-auto-pre-transaction")
+    public RestResponse<String> userAutoPreTransaction(@RequestBody UserAutoPreTransactionRequest userAutoPreTransactionRequest) {
+        return null;
     }
 
 }
