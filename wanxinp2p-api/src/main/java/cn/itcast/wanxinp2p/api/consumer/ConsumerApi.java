@@ -1,6 +1,7 @@
 package cn.itcast.wanxinp2p.api.consumer;
 
 import cn.itcast.wanxinp2p.api.consumer.model.*;
+import cn.itcast.wanxinp2p.api.depository.model.BalanceDetailsDTO;
 import cn.itcast.wanxinp2p.api.depository.model.GatewayRequest;
 import cn.itcast.wanxinp2p.common.domain.RestResponse;
 
@@ -44,4 +45,11 @@ public interface ConsumerApi {
      * @return
      */
     RestResponse<BankCardDTO> getConsumerBankCard();
+
+    /**
+     * 获取当前登录用户余额信息
+     * @return
+     */
+    RestResponse<BalanceDetailsDTO> getMyBalance();
+
 }

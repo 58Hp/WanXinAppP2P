@@ -3,6 +3,7 @@ package cn.itcast.wanxinp2p.consumer.service.Impl;
 import cn.itcast.wanxinp2p.api.account.model.AccountDTO;
 import cn.itcast.wanxinp2p.api.account.model.AccountRegisterDTO;
 import cn.itcast.wanxinp2p.api.consumer.model.*;
+import cn.itcast.wanxinp2p.api.depository.model.BalanceDetailsDTO;
 import cn.itcast.wanxinp2p.api.depository.model.DepositoryConsumerResponse;
 import cn.itcast.wanxinp2p.api.depository.model.GatewayRequest;
 import cn.itcast.wanxinp2p.common.domain.*;
@@ -180,4 +181,8 @@ public class ConsumerServiceImpl extends ServiceImpl<ConsumerMapper, Consumer> i
         return borrowerDTO;
     }
 
+    @Override
+    public RestResponse<BalanceDetailsDTO> getMyBalance(String userNo){
+        return depositoryAgentApiAgent.getBalance(userNo);
+    }
 }

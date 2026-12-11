@@ -2,6 +2,7 @@ package cn.itcast.wanxinp2p.consumer.controller;
 
 import cn.itcast.wanxinp2p.api.consumer.ConsumerApi;
 import cn.itcast.wanxinp2p.api.consumer.model.*;
+import cn.itcast.wanxinp2p.api.depository.model.BalanceDetailsDTO;
 import cn.itcast.wanxinp2p.api.depository.model.GatewayRequest;
 import cn.itcast.wanxinp2p.common.domain.RestResponse;
 import cn.itcast.wanxinp2p.common.util.SecurityUtil;
@@ -23,7 +24,7 @@ public class ConsumerController implements ConsumerApi {
     ConsumerService consumerService;
 
     @Autowired
-    private BankCardService bankCardService;
+    BankCardService bankCardService;
 
     @Override
     @Operation(description = "用户注册",
@@ -79,4 +80,12 @@ public class ConsumerController implements ConsumerApi {
         BankCardDTO bankCardDTO = bankCardService.getByMobile(mobile);
         return RestResponse.success(bankCardDTO);
     }
+
+    @Override
+    @GetMapping("/my/balances")
+    public RestResponse<BalanceDetailsDTO> getMyBalance() {
+        ConsumerDTO consumerDTO = consumerService.getByMobile(SecurityUtil.getCurrentMobile());
+        return consumerService.getMyBalance(consumerDTO.getUserNo());
+    }
+
 }

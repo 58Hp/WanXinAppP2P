@@ -1,6 +1,7 @@
 package cn.itcast.wanxinp2p.api.depository;
 
 import cn.itcast.wanxinp2p.api.consumer.model.ConsumerRequest;
+import cn.itcast.wanxinp2p.api.depository.model.BalanceDetailsDTO;
 import cn.itcast.wanxinp2p.api.depository.model.GatewayRequest;
 import cn.itcast.wanxinp2p.api.depository.model.UserAutoPreTransactionRequest;
 import cn.itcast.wanxinp2p.api.transaction.model.ProjectDTO;
@@ -32,5 +33,13 @@ public interface DepositoryAgentApi {
      * @return
      */
     RestResponse<String> userAutoPreTransaction(UserAutoPreTransactionRequest userAutoPreTransactionRequest);
+
+
+    /**
+     获取当前登录用户余额信息
+     @param userNo 用户编码
+     @return
+     */
+    RestResponse<BalanceDetailsDTO> getBalance(String userNo);
 
 }

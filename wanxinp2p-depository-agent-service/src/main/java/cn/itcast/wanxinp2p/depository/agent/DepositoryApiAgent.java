@@ -1,9 +1,11 @@
 package cn.itcast.wanxinp2p.depository.agent;
 
+import cn.itcast.wanxinp2p.api.depository.model.BalanceDetailsDTO;
 import cn.itcast.wanxinp2p.api.depository.model.DepositoryBaseResponse;
 import cn.itcast.wanxinp2p.api.depository.model.DepositoryResponseDTO;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
 
 /**
@@ -15,4 +17,7 @@ public interface DepositoryApiAgent {
     @GetMapping(value = "/service", params = "serviceName=CREATE_PROJECT")
     DepositoryResponseDTO<DepositoryBaseResponse> createProject(@RequestParam String serviceName, @RequestParam String platformNo,
                                                                 @RequestParam String signature, @RequestParam String reqData);
+
+    @GetMapping(value = "/balance-details/{userNo}")
+    BalanceDetailsDTO getBalanceFromDepository(@PathVariable String userNo);
 }

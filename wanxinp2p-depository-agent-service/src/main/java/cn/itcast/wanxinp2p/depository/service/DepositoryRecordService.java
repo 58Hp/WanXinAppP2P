@@ -1,6 +1,7 @@
 package cn.itcast.wanxinp2p.depository.service;
 
 import cn.itcast.wanxinp2p.api.consumer.model.ConsumerRequest;
+import cn.itcast.wanxinp2p.api.depository.model.BalanceDetailsDTO;
 import cn.itcast.wanxinp2p.api.depository.model.DepositoryBaseResponse;
 import cn.itcast.wanxinp2p.api.depository.model.DepositoryResponseDTO;
 import cn.itcast.wanxinp2p.api.depository.model.GatewayRequest;
@@ -31,4 +32,10 @@ public interface DepositoryRecordService extends IService<DepositoryRecord> {
      */
     DepositoryResponseDTO<DepositoryBaseResponse> createProject(ProjectDTO projectDTO);
 
+    /**
+     * 远程调用存管系统获取用户余额信息
+     * @param userNo 用户编码
+     * @return
+     */
+    BalanceDetailsDTO getBalanceFromDepository(String userNo);
 }

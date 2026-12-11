@@ -2,10 +2,7 @@ package cn.itcast.wanxinp2p.depository.controller;
 
 import cn.itcast.wanxinp2p.api.consumer.model.ConsumerRequest;
 import cn.itcast.wanxinp2p.api.depository.DepositoryAgentApi;
-import cn.itcast.wanxinp2p.api.depository.model.DepositoryBaseResponse;
-import cn.itcast.wanxinp2p.api.depository.model.DepositoryResponseDTO;
-import cn.itcast.wanxinp2p.api.depository.model.GatewayRequest;
-import cn.itcast.wanxinp2p.api.depository.model.UserAutoPreTransactionRequest;
+import cn.itcast.wanxinp2p.api.depository.model.*;
 import cn.itcast.wanxinp2p.api.transaction.model.ProjectDTO;
 import cn.itcast.wanxinp2p.common.domain.RestResponse;
 import cn.itcast.wanxinp2p.depository.service.DepositoryRecordService;
@@ -14,9 +11,7 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 /**
  * 存管代理服务
@@ -60,4 +55,13 @@ public class DepositoryAgentController implements DepositoryAgentApi {
         return null;
     }
 
+    @Override
+    @Operation(description ="获取用户可用余额", parameters = {
+            @Parameter(name = "userNo", description = "用户编码", required = true)
+    })
+    @GetMapping("/l/balances/{userNo}")
+    public RestResponse<BalanceDetailsDTO> getBalance(@PathVariable String userNo) {
+        BalanceDetailsDTO balanceFromDepository = depositoryRecordService.getBalanceFromDepository(userNo);
+        return RestResponse.success(balanceFromDepository);
+    }
 }

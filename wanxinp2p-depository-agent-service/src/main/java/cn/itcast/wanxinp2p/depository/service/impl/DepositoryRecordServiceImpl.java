@@ -1,10 +1,7 @@
 package cn.itcast.wanxinp2p.depository.service.impl;
 
 import cn.itcast.wanxinp2p.api.consumer.model.ConsumerRequest;
-import cn.itcast.wanxinp2p.api.depository.model.DepositoryBaseResponse;
-import cn.itcast.wanxinp2p.api.depository.model.DepositoryResponseDTO;
-import cn.itcast.wanxinp2p.api.depository.model.GatewayRequest;
-import cn.itcast.wanxinp2p.api.depository.model.ProjectRequestDataDTO;
+import cn.itcast.wanxinp2p.api.depository.model.*;
 import cn.itcast.wanxinp2p.api.transaction.model.ProjectDTO;
 import cn.itcast.wanxinp2p.common.cache.Cache;
 import cn.itcast.wanxinp2p.common.domain.BusinessException;
@@ -49,9 +46,9 @@ public class DepositoryRecordServiceImpl extends ServiceImpl<DepositoryRecordMap
         saveDepositoryRecord(consumerRequest);
 
         //2.签名数据并返回
-        String reqData=JSON.toJSONString(consumerRequest);
-        String sign=RSAUtil.sign(reqData,configService.getP2pPrivateKey(),"utf-8");
-        GatewayRequest gatewayRequest=new GatewayRequest();
+        String reqData = JSON.toJSONString(consumerRequest);
+        String sign = RSAUtil.sign(reqData, configService.getP2pPrivateKey(), "utf-8");
+        GatewayRequest gatewayRequest = new GatewayRequest();
         gatewayRequest.setServiceName("PERSONAL_REGISTER");
         gatewayRequest.setPlatformNo(configService.getP2pCode());
         gatewayRequest.setReqData(EncryptUtil.encodeURL(EncryptUtil.encodeUTF8StringBase64(reqData)));
@@ -69,8 +66,8 @@ public class DepositoryRecordServiceImpl extends ServiceImpl<DepositoryRecordMap
                 .set(DepositoryRecord::getConfirmDate, LocalDateTime.now()));
     }
 
-    private void saveDepositoryRecord(ConsumerRequest consumerRequest){
-        DepositoryRecord depositoryRecord=new DepositoryRecord();
+    private void saveDepositoryRecord(ConsumerRequest consumerRequest) {
+        DepositoryRecord depositoryRecord = new DepositoryRecord();
         depositoryRecord.setRequestNo(consumerRequest.getRequestNo());
         depositoryRecord.setRequestType(DepositoryRequestTypeCode.CONSUMER_CREATE.getCode());
         depositoryRecord.setObjectType("Consumer");
@@ -197,5 +194,15 @@ public class DepositoryRecordServiceImpl extends ServiceImpl<DepositoryRecordMap
         // 3.交易记录存在并且数据状态为已同步，直接返回处理结果
         return JSON.parseObject(existingDepositoryRecord.getResponseData(), new TypeReference<>(){});
 
+    }
+
+    /**
+     * 远程调用存管系统获取用户余额信息
+     *
+     * @param userNo 用户编码
+     * @return
+     */
+    public BalanceDetailsDTO getBalanceFromDepository(String userNo) {
+        return depositoryApiAgent.getBalanceFromDepository(userNo);
     }
 }
