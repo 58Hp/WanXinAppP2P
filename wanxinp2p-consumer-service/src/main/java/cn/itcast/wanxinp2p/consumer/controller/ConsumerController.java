@@ -68,7 +68,7 @@ public class ConsumerController implements ConsumerApi {
     })
     @GetMapping("/my/borrowers/{id}")
     public RestResponse<BorrowerDTO> getBorrower(@PathVariable Long id) {
-        return null;
+        return RestResponse.success(consumerService.getBorrower(id));
     }
 
     @Override
