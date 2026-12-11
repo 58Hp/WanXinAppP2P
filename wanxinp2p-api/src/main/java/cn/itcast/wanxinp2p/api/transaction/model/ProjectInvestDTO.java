@@ -1,4 +1,4 @@
-﻿package cn.itcast.wanxinp2p.api.transaction.model;
+package cn.itcast.wanxinp2p.api.transaction.model;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;

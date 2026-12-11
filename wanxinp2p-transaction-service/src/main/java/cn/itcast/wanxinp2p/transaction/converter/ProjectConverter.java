@@ -13,7 +13,7 @@ public interface ProjectConverter {
 
     Project convertProjectDTOToEntity(ProjectDTO projectDTO);
 
-    ProjectDTO convertProjectEntityToDTO(Project project);
+    ProjectDTO toProjectDTO(Project project);
 
     List<ProjectDTO> convertProjectEntityListToDTOList(List<Project> projects);
 }

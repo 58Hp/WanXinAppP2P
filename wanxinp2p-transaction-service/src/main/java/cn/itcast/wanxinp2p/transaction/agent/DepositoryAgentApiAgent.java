@@ -1,6 +1,7 @@
 package cn.itcast.wanxinp2p.transaction.agent;
 
 import cn.itcast.wanxinp2p.api.depository.model.BalanceDetailsDTO;
+import cn.itcast.wanxinp2p.api.depository.model.UserAutoPreTransactionRequest;
 import cn.itcast.wanxinp2p.api.transaction.model.ProjectDTO;
 import cn.itcast.wanxinp2p.common.domain.RestResponse;
 import org.springframework.cloud.openfeign.FeignClient;
@@ -16,5 +17,13 @@ public interface DepositoryAgentApiAgent {
 
     @GetMapping("/l/balances/{userNo}")
     RestResponse<BalanceDetailsDTO> getBalance(@PathVariable("userNo") String userNo);
+
+    /**
+     * 保存投标信息
+     * @param userAutoPreTransactionRequest
+     * @return
+     */
+    @PostMapping("/l/user-auto-pre-transaction")
+    RestResponse<String> userAutoPreTransaction(UserAutoPreTransactionRequest userAutoPreTransactionRequest);
 
 }

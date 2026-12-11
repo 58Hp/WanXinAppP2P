@@ -1,9 +1,8 @@
 package cn.itcast.wanxinp2p.transaction.service.impl;
 
 import cn.itcast.wanxinp2p.api.consumer.model.ConsumerDTO;
-import cn.itcast.wanxinp2p.api.transaction.model.ProjectDTO;
-import cn.itcast.wanxinp2p.api.transaction.model.ProjectQueryDTO;
-import cn.itcast.wanxinp2p.api.transaction.model.TenderOverviewDTO;
+import cn.itcast.wanxinp2p.api.depository.model.UserAutoPreTransactionRequest;
+import cn.itcast.wanxinp2p.api.transaction.model.*;
 import cn.itcast.wanxinp2p.common.domain.*;
 import cn.itcast.wanxinp2p.common.util.CodeNoUtil;
 import cn.itcast.wanxinp2p.common.util.CommonUtil;
@@ -11,7 +10,9 @@ import cn.itcast.wanxinp2p.common.util.SecurityUtil;
 import cn.itcast.wanxinp2p.transaction.agent.ConsumerApiAgent;
 import cn.itcast.wanxinp2p.transaction.agent.ContentSearchApiAgent;
 import cn.itcast.wanxinp2p.transaction.agent.DepositoryAgentApiAgent;
+import cn.itcast.wanxinp2p.transaction.common.constant.TradingCode;
 import cn.itcast.wanxinp2p.transaction.common.constant.TransactionErrorCode;
+import cn.itcast.wanxinp2p.transaction.common.utils.IncomeCalcUtil;
 import cn.itcast.wanxinp2p.transaction.converter.ProjectConverter;
 import cn.itcast.wanxinp2p.transaction.converter.TenderConverter;
 import cn.itcast.wanxinp2p.transaction.entity.Project;
@@ -168,7 +169,7 @@ public class ProjectServiceImpl extends ServiceImpl<ProjectMapper, Project> impl
     public String projectsApprovalStatus(Long id, String approveStatus) {
         // 1.根据id查询出标的信息并转换为DTO对象
         final Project project = getById(id);
-        final ProjectDTO projectDTO = ProjectConverter.INSTANCE.convertProjectEntityToDTO(project);
+        final ProjectDTO projectDTO = ProjectConverter.INSTANCE.toProjectDTO(project);
         // 2.生成请求流水号
         projectDTO.setRequestNo(CodeNoUtil.getNo(CodePrefixCode.CODE_REQUEST_PREFIX));
         // 3.调用存管代理服务同步标的信息
@@ -199,7 +200,7 @@ public class ProjectServiceImpl extends ServiceImpl<ProjectMapper, Project> impl
         //3.实体转DTO并封装信息
         for (Project project : projects) {
             // 实体转换为DTO
-            ProjectDTO projectDTO = ProjectConverter.INSTANCE.convertProjectEntityToDTO(project);
+            ProjectDTO projectDTO = ProjectConverter.INSTANCE.toProjectDTO(project);
             // 封装剩余额度
             projectDTO.setRemainingAmount(getProjectRemainingAmount(project));
             // 封装标的已投记录数
@@ -235,7 +236,7 @@ public class ProjectServiceImpl extends ServiceImpl<ProjectMapper, Project> impl
         }
         List<TenderOverviewDTO> tenderOverviewDTOList = new ArrayList<>();
         tenderList.forEach(tender -> {
-            TenderOverviewDTO tenderOverviewDTO = TenderConverter.INSTANCE.convertTenderEntityToOverviewDTO(tender);
+            TenderOverviewDTO tenderOverviewDTO = TenderConverter.INSTANCE.toTenderOverviewDTO(tender);
             tenderOverviewDTO.setConsumerUsername(CommonUtil
 
                     .hiddenMobile(tenderOverviewDTO.getConsumerUsername()));
@@ -244,4 +245,160 @@ public class ProjectServiceImpl extends ServiceImpl<ProjectMapper, Project> impl
         return tenderOverviewDTOList;
     }
 
+    @Override
+    public TenderDTO createTender(ProjectInvestDTO projectInvestDTO) {
+
+        // 1. 取数据
+        BigDecimal amount = new BigDecimal(projectInvestDTO.getAmount());
+        ConsumerDTO currConsumer = getCurrentConsumer();
+        Project project = getById(projectInvestDTO.getId());
+
+        // 2. 校验
+        validateMinAmount(amount);
+        validateBalance(currConsumer, amount);
+        validateNotFull(project);
+        validateRemainingAmount(project, amount);
+
+        // 3.1.保存投标信息并发送给存管代理服务
+        Tender tender = saveTenderInfo(amount, currConsumer, projectInvestDTO, project);
+        // 3.2 发送数据给存管代理服务
+        sendTenderInfoToDepository(projectInvestDTO, amount, currConsumer, project, tender);
+
+        // 4. 状态更新
+        updateStatusAfterSuccess(tender, project);
+        // 5. 组装返回
+        return assembleTenderDTO(tender, project, amount);
+    }
+
+    private TenderDTO assembleTenderDTO(Tender tender, Project project, BigDecimal amount) {
+        TenderDTO dto = TenderConverter.INSTANCE.toTenderDTO(tender);
+        // 封装标的信息
+        project.setRepaymentWay(RepaymentWayCode.FIXED_REPAYMENT.getDesc());
+        dto.setProject(ProjectConverter.INSTANCE.toProjectDTO(project));
+        // 根据标的期限计算还款月数
+        Integer month = (int) Math.ceil(project.getPeriod() / 30.0);
+        dto.setExpectedIncome(IncomeCalcUtil.getIncomeTotalInterest(amount, configService.getAnnualRate(), month));
+        return dto;
+    }
+
+    private void updateStatusAfterSuccess(Tender tender, Project project) {
+        // 状态更新
+        tender.setStatus(1);
+        tenderMapper.updateById(tender);
+        // 投标成功后判断标的是否已投满, 如果满标, 更新标的状态
+        if (getProjectRemainingAmount(project).compareTo(BigDecimal.ZERO) == 0) {
+            project.setProjectStatus(ProjectCode.FULLY.getCode());
+            updateById(project);
+        }
+    }
+
+    private ConsumerDTO getCurrentConsumer() {
+        String mobile = SecurityUtil.getCurrentMobile();
+        return consumerApiAgent.getCurrConsumer(mobile).getResult();
+    }
+
+    /**
+     * 判断投标金额是否大于最小投标金额
+     * @param amount
+     */
+    private void validateMinAmount(BigDecimal amount) {
+        if (amount.compareTo(configService.getMiniInvestmentAmount()) < 0) {
+            throw new BusinessException(TransactionErrorCode.E_150109);
+        }
+    }
+
+    /**
+     * 判断用户账户余额是否足够
+     * @param consumer
+     * @param amount
+     */
+    private void validateBalance(ConsumerDTO consumer, BigDecimal amount) {
+        BigDecimal balance = depositoryAgentApiAgent
+                .getBalance(consumer.getUserNo()).getResult().getBalance();
+        if (balance.compareTo(amount) < 0) {
+            throw new BusinessException(TransactionErrorCode.E_150112);
+        }
+    }
+
+    /**
+     * 判断标的是否满标，标的状态为FULLY就表示满标
+     * @param project
+     */
+    private void validateNotFull(Project project) {
+        if ("FULLY".equalsIgnoreCase(project.getProjectStatus())) {
+            throw new BusinessException(TransactionErrorCode.E_150114);
+        }
+    }
+
+    /**
+     * 判断投标金额是否超过剩余未投金额, 判断此次投标后的剩余未投金额是否满足最小投标金额
+     * @param project
+     * @param amount
+     */
+    private void validateRemainingAmount(Project project, BigDecimal amount) {
+        BigDecimal remaining = getProjectRemainingAmount(project);
+        if (amount.compareTo(remaining) > 0) {
+            throw new BusinessException(TransactionErrorCode.E_150110);
+        }
+        if (remaining.subtract(amount).compareTo(configService.getMiniInvestmentAmount()) < 0) {
+            throw new BusinessException(TransactionErrorCode.E_150111);
+        }
+    }
+
+    private Tender saveTenderInfo(BigDecimal amount, ConsumerDTO currConsumer, ProjectInvestDTO projectInvestDTO, Project project){
+        // 封装投标信息
+        final Tender tender = new Tender();
+        // 投资人投标金额( 投标冻结金额 )
+        tender.setAmount(amount);
+        // 投标人用户标识
+        tender.setConsumerId(currConsumer.getId());
+        tender.setConsumerUsername(currConsumer.getUsername());
+        // 投标人用户编码
+        tender.setUserNo(currConsumer.getUserNo());
+        // 标的标识
+        tender.setProjectId(projectInvestDTO.getId());
+        // 标的编码
+        tender.setProjectNo(project.getProjectNo());
+        // 投标状态
+        tender.setTenderStatus(TradingCode.FROZEN.getCode());
+        // 创建时间
+        tender.setCreateDate(LocalDateTime.now());
+        // 请求流水号
+        tender.setRequestNo(CodeNoUtil.getNo(CodePrefixCode.CODE_REQUEST_PREFIX));
+        // 可用状态
+        tender.setStatus(0);
+        tender.setProjectName(project.getName());
+        // 标的期限(单位:天)
+        tender.setProjectPeriod(project.getPeriod());
+        // 年化利率(投资人视图)
+        tender.setProjectAnnualRate(project.getAnnualRate());
+        // 保存到数据库
+        tenderMapper.insert(tender);
+        return tender;
+    }
+
+    private RestResponse<String> sendTenderInfoToDepository(ProjectInvestDTO projectInvestDTO, BigDecimal amount,
+                                                            ConsumerDTO currConsumer, Project project, Tender tender){
+        // 构造请求数据
+        UserAutoPreTransactionRequest userAutoPreTransactionRequest = new UserAutoPreTransactionRequest();
+        // 冻结金额
+        userAutoPreTransactionRequest.setAmount(amount);
+        // 预处理业务类型
+        userAutoPreTransactionRequest.setBizType(PreprocessBusinessTypeCode.TENDER.getCode());
+        // 标的号
+        userAutoPreTransactionRequest.setProjectNo(project.getProjectNo());
+        // 请求流水号
+        userAutoPreTransactionRequest.setRequestNo(tender.getRequestNo());
+        // 投资人用户编码
+        userAutoPreTransactionRequest.setUserNo(currConsumer.getUserNo());
+        // 设置 关联业务实体标识
+        userAutoPreTransactionRequest.setId(tender.getId());
+        // 远程调用存管代理服务
+        RestResponse<String> response = depositoryAgentApiAgent.userAutoPreTransaction(userAutoPreTransactionRequest);
+        if (!DepositoryReturnCode.RETURN_CODE_00000.getCode().equals(response.getResult())) {
+            log.warn( String.format("投标失败 ! 标的ID为: %s, 存管代理服务返回的状态为: %s", projectInvestDTO.getId(), response.getResult()));
+            throw new BusinessException(TransactionErrorCode.E_150113);
+        }
+        return response;
+    }
 }
