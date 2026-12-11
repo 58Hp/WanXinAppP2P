@@ -42,6 +42,16 @@
 
 - **Lombok**（样板代码精简）：通过 `@Data`、`@Slf4j` 等注解在编译期自动生成 getter/setter、日志对象等样板代码，让代码更聚焦业务逻辑。
 
+### 数据存储与中间件
+
+- **ShardingSphere-JDBC 5.5.1**（分库分表 + 读写分离）：交易中心对 project / tender / claim 三张表分片，每表 2 库 × 2 表 = 4 分片。库表用不同 bit 去相关化（库 `% 2`，表 `(值 >> 1) % 2`），让 4 张表都能落到数据；主键雪花算法；MySQL 一主一从读写分离（3307 写 / 3308 读）。
+
+- **Spring Data Elasticsearch 5.2 + ES 8.x**（检索）：content-search-service 检索标的，索引 `wanxinp2p_project`（IK 分词），由 Logstash 9.5.4 从 MySQL 增量同步（字段名小写对齐）。
+
+- **RocketMQ**（消息）：存管系统向 C 端用户服务发送存管通知（topic `TP_GATEWAY_NOTIFY`，如 `PERSONAL_REGISTER`），异步更新开户状态。
+
+- **Log4j2**（日志）：各服务 `log4j2-dev.xml`，控制台 + 异步滚动文件双输出，mapper 包 DEBUG 打印 SQL。
+
 ## 模块结构
 
 | 模块 | 职责 |
@@ -53,6 +63,11 @@
 | `wanxinp2p-consumer-service` | 用户（C 端）服务：注册（与账户服务组成分布式事务）等 |
 | `wanxinp2p-uaa-service` | 统一认证授权服务：基于 Spring Authorization Server 签发 JWT，支持短信验证码扩展授权登录 |
 | `wanxinp2p-depository-agent-service` | 存管代理服务：对接银行存管系统，负责开户请求数据生成、回调验签等 |
+| `wanxinp2p-transaction-service` | 交易中心：发标 / 投标 / 债权转让（ShardingSphere 分库分表） |
+| `wanxindepository` | 存管系统（模拟银行存管，独立部署，发送存管通知消息） |
+| `wanxinp2p-content-search-service` | 内容检索服务：Elasticsearch 检索标的 |
+| `wanxinp2p-front-consumer` | C 端前端（uni-app，以 H5 为主） |
+| `wanxinp2p-front-manager` | 管理后台前端 |
 
 ## 环境依赖
 
@@ -60,8 +75,11 @@
 | --- | --- | --- |
 | Nacos Server | 2.5.5 | 本地解压，单机模式 |
 | Seata Server | 2.0.0 | 本地解压，注册到 Nacos |
-| MySQL | 8 | Docker |
+| MySQL（主从） | 8 | 3307 写 / 3308 读，读写分离 |
 | Redis | 8.6-alpine | Docker |
+| Elasticsearch | 8.x | 9200，索引 `wanxinp2p_project` |
+| Logstash | 9.5.4 | MySQL → ES 增量同步 |
+| RocketMQ | — | 存管通知消息 `TP_GATEWAY_NOTIFY` |
 
 ## 迁移升级记录
 
@@ -97,3 +115,12 @@
 - **分布式事务**：Seata 2.0.0（AT 模式）+ Nacos 注册，用户注册（Consumer 与 Account 双写）标注 `@GlobalTransactional`，各参与方库维护 `undo_log` 表。
 - **新增模块升级**：`wanxinp2p-depository-agent-service`（存管代理服务）同步升级到 Boot 3 + Nacos + springdoc + MyBatis-Plus 3.5.x，并补全缺失的 api 契约与 DTO。
 - **前端适配**：登录页由密码模式改为短信扩展授权，token 接口返回统一 `code/msg` 格式。
+
+## 注意事项 / 踩坑记录
+
+1. **Feign 参数必须加注解**：GET 方法参数要显式 `@RequestParam("xxx")`，否则 Feign 当 body 处理报 405。
+2. **`@TableId` 用 `IdType.ASSIGN_ID`**：`IdType.INPUT` 会让 ShardingSphere 雪花 ID 不生效，主键为空。
+3. **refresh_token 反序列化 allowlist**：自定义 `UserDetails` 需加 `@JsonTypeInfo` + `@JsonAutoDetect` + 注册 Mixin（`OAuth2JacksonConfig`）。
+4. **Logstash 9.x 字段小写**：ES 映射与实体按小写对齐；`lowercase_columns` 已移除。
+5. **CORS 只留网关一层**：网关 Spring Security `.cors()` 处理，其它服务不要再加，避免重复 `Access-Control-Allow-Origin`。
+6. **刷新请求不带 Bearer**：token 端点走 client_id/secret 认证，带过期 JWT 会被网关先拒（401 invalid_token）。
