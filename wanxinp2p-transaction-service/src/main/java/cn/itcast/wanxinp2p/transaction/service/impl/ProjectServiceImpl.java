@@ -340,6 +340,10 @@ public class ProjectServiceImpl extends ServiceImpl<ProjectMapper, Project> impl
         if (amount.compareTo(remaining) > 0) {
             throw new BusinessException(TransactionErrorCode.E_150110);
         }
+        // 如果剩余金额刚好为0，不需要判断剩余金额是否满足最小投标金额
+        if (remaining.subtract(amount).compareTo(BigDecimal.ZERO) == 0){
+            return;
+        }
         if (remaining.subtract(amount).compareTo(configService.getMiniInvestmentAmount()) < 0) {
             throw new BusinessException(TransactionErrorCode.E_150111);
         }
