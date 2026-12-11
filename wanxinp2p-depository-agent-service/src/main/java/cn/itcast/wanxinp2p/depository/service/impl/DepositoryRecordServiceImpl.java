@@ -12,6 +12,7 @@ import cn.itcast.wanxinp2p.common.domain.StatusCode;
 import cn.itcast.wanxinp2p.common.util.EncryptUtil;
 import cn.itcast.wanxinp2p.common.util.RSAUtil;
 import cn.itcast.wanxinp2p.depository.agent.DepositoryApiAgent;
+import cn.itcast.wanxinp2p.depository.common.constant.CommonConstant;
 import cn.itcast.wanxinp2p.depository.common.constant.DepositoryErrorCode;
 import cn.itcast.wanxinp2p.depository.common.constant.DepositoryRequestTypeCode;
 import cn.itcast.wanxinp2p.depository.config.ConfigService;
@@ -101,9 +102,10 @@ public class DepositoryRecordServiceImpl extends ServiceImpl<DepositoryRecordMap
         String jsonString = JSON.toJSONString(projectRequestDataDTO);
         //base64编码
         String reqData = EncryptUtil.encodeUTF8StringBase64(jsonString);
+        String signature = RSAUtil.sign(jsonString, configService.getP2pPrivateKey(), CommonConstant.INPUT_CHARSET);
         //3. 往银行存管系统发送数据(标的信息),根据结果修改状态并返回结果
         // 怎么发  OKHttpClient  发送Http请求
-        return sendHttpGet("CREATE_PROJECT", reqData, depositoryRecord);
+        return sendHttpGet("CREATE_PROJECT", reqData, depositoryRecord, signature);
     }
 
     /**
@@ -129,7 +131,7 @@ public class DepositoryRecordServiceImpl extends ServiceImpl<DepositoryRecordMap
     }
 
     private DepositoryResponseDTO<DepositoryBaseResponse> sendHttpGet(String serviceName, String reqData,
-                                                                      DepositoryRecord depositoryRecord) {
+                                                                      DepositoryRecord depositoryRecord, String signature) {
         // 银行存管系统接收的4大参数: serviceName, platformNo, reqData, signature
         // signature会在okHttp拦截器(SignatureInterceptor)中处理
         // 平台编号
@@ -137,7 +139,7 @@ public class DepositoryRecordServiceImpl extends ServiceImpl<DepositoryRecordMap
         // redData签名
         // 发送请求, 获取结果, 如果检验签名失败, 拦截器会在结果中放入: "signature", "false"
         DepositoryResponseDTO<DepositoryBaseResponse> depositoryResponse =
-                depositoryApiAgent.createProject(serviceName, platformNo, null, reqData);
+                depositoryApiAgent.createProject(serviceName, platformNo, signature, reqData);
         depositoryRecord.setResponseData(JSON.toJSONString(depositoryResponse));
         // 响应后, 根据结果更新数据库( 进行签名判断 )
         // 判断签名(signature)是为 false, 如果是说明验签失败!
