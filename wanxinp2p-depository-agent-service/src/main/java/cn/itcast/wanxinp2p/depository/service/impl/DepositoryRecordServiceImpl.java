@@ -78,7 +78,7 @@ public class DepositoryRecordServiceImpl extends ServiceImpl<DepositoryRecordMap
     }
 
     @Override
-    public DepositoryResponseDTO<DepositoryBaseResponse> createProject(ProjectDTO projectDTO) {
+    public DepositoryResponseDTO<? extends DepositoryBaseResponse> createProject(ProjectDTO projectDTO) {
         DepositoryRecord depositoryRecord = new DepositoryRecord(projectDTO.getRequestNo(),
                 DepositoryRequestTypeCode.CREATE.getCode(), "Project", projectDTO.getId());
 
@@ -97,12 +97,9 @@ public class DepositoryRecordServiceImpl extends ServiceImpl<DepositoryRecordMap
                 .convertProjectDTOToProjectRequestDataDTO(projectDTO, depositoryRecord.getRequestNo());
         //转换为JSON
         String jsonString = JSON.toJSONString(projectRequestDataDTO);
-        //base64编码
-        String reqData = EncryptUtil.encodeUTF8StringBase64(jsonString);
-        String signature = RSAUtil.sign(jsonString, configService.getP2pPrivateKey(), CommonConstant.INPUT_CHARSET);
         //3. 往银行存管系统发送数据(标的信息),根据结果修改状态并返回结果
         // 怎么发  OKHttpClient  发送Http请求
-        return sendHttpGet("CREATE_PROJECT", reqData, depositoryRecord, signature);
+        return sendHttpGet("CREATE_PROJECT", jsonString, depositoryRecord);
     }
 
     /**
@@ -127,15 +124,18 @@ public class DepositoryRecordServiceImpl extends ServiceImpl<DepositoryRecordMap
         return depositoryRecord;
     }
 
-    private DepositoryResponseDTO<DepositoryBaseResponse> sendHttpGet(String serviceName, String reqData,
-                                                                      DepositoryRecord depositoryRecord, String signature) {
+    private DepositoryResponseDTO<? extends DepositoryBaseResponse> sendHttpGet(String serviceName, String jsonString,
+                                                                      DepositoryRecord depositoryRecord) {
         // 银行存管系统接收的4大参数: serviceName, platformNo, reqData, signature
+        //base64编码
+        String reqData = EncryptUtil.encodeUTF8StringBase64(jsonString);
+        String signature = RSAUtil.sign(jsonString, configService.getP2pPrivateKey(), CommonConstant.INPUT_CHARSET);
         // signature会在okHttp拦截器(SignatureInterceptor)中处理
         // 平台编号
         String platformNo = configService.getP2pCode();
         // redData签名
         // 发送请求, 获取结果, 如果检验签名失败, 拦截器会在结果中放入: "signature", "false"
-        DepositoryResponseDTO<DepositoryBaseResponse> depositoryResponse =
+        DepositoryResponseDTO<? extends DepositoryBaseResponse> depositoryResponse =
                 depositoryApiAgent.createProject(serviceName, platformNo, signature, reqData);
         depositoryRecord.setResponseData(JSON.toJSONString(depositoryResponse));
         // 响应后, 根据结果更新数据库( 进行签名判断 )
@@ -156,6 +156,19 @@ public class DepositoryRecordServiceImpl extends ServiceImpl<DepositoryRecordMap
             updateById(depositoryRecord);
             // 抛业务异常
             throw new BusinessException(DepositoryErrorCode.E_160101);
+        }
+        return depositoryResponse;
+    }
+
+    private DepositoryResponseDTO<? extends DepositoryBaseResponse> mapServiceNameCallApi(String serviceName, String platformNo, String signature, String reqData){
+        DepositoryResponseDTO<? extends DepositoryBaseResponse> depositoryResponse = new DepositoryResponseDTO<>();
+        switch (serviceName){
+            case "CREATE_PROJECT":
+                depositoryResponse = depositoryApiAgent.createProject(serviceName, platformNo, signature, reqData);
+                break;
+            case "USER_AUTO_PRE_TRANSACTION":
+                depositoryResponse = depositoryApiAgent.authorizeAutoPreTransaction(serviceName, platformNo, signature, reqData);
+                break;
         }
         return depositoryResponse;
     }
@@ -205,4 +218,23 @@ public class DepositoryRecordServiceImpl extends ServiceImpl<DepositoryRecordMap
     public BalanceDetailsDTO getBalanceFromDepository(String userNo) {
         return depositoryApiAgent.getBalanceFromDepository(userNo);
     }
+
+    @Override
+    public DepositoryResponseDTO<? extends DepositoryBaseResponse> userAutoPreTransaction(UserAutoPreTransactionRequest userAutoPreTransactionRequest) {
+        String requestNo = userAutoPreTransactionRequest.getRequestNo();
+        DepositoryRecord depositoryRecord = new DepositoryRecord(requestNo, userAutoPreTransactionRequest.getBizType(),
+                "UserAutoPreTransactionRequest", userAutoPreTransactionRequest.getId());
+        // 幂等性实现
+        DepositoryResponseDTO<DepositoryBaseResponse> responseDTO = handleIdempotent(depositoryRecord);
+        if (responseDTO != null) {
+            return responseDTO;
+        }
+        // 根据requestNo获取交易记录
+        depositoryRecord = getOne(new QueryWrapper<DepositoryRecord>().lambda().eq(DepositoryRecord::getRequestNo, requestNo));
+        // userAutoPreTransactionRequest 转为 json 用于数据签名
+        final String jsonString = JSON.toJSONString(userAutoPreTransactionRequest);
+        // 向银行存管系统发送请求
+        return sendHttpGet("USER_AUTO_PRE_TRANSACTION", jsonString, depositoryRecord);
+    }
+
 }

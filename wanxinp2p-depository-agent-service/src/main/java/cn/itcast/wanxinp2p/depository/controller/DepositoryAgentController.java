@@ -38,7 +38,7 @@ public class DepositoryAgentController implements DepositoryAgentApi {
     })
     @PostMapping("/l/createProject")
     public RestResponse<String> createProject(@RequestBody ProjectDTO projectDTO) {
-        DepositoryResponseDTO<DepositoryBaseResponse> depositoryResponse =
+        DepositoryResponseDTO<? extends DepositoryBaseResponse> depositoryResponse =
                 depositoryRecordService.createProject(projectDTO);
         RestResponse<String> restResponse = new RestResponse<String>();
         restResponse.setResult(depositoryResponse.getRespData().getRespCode());

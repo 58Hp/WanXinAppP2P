@@ -1,10 +1,7 @@
 package cn.itcast.wanxinp2p.depository.service;
 
 import cn.itcast.wanxinp2p.api.consumer.model.ConsumerRequest;
-import cn.itcast.wanxinp2p.api.depository.model.BalanceDetailsDTO;
-import cn.itcast.wanxinp2p.api.depository.model.DepositoryBaseResponse;
-import cn.itcast.wanxinp2p.api.depository.model.DepositoryResponseDTO;
-import cn.itcast.wanxinp2p.api.depository.model.GatewayRequest;
+import cn.itcast.wanxinp2p.api.depository.model.*;
 import cn.itcast.wanxinp2p.api.transaction.model.ProjectDTO;
 import cn.itcast.wanxinp2p.depository.entity.DepositoryRecord;
 import com.baomidou.mybatisplus.extension.service.IService;
@@ -30,7 +27,7 @@ public interface DepositoryRecordService extends IService<DepositoryRecord> {
      * @param projectDTO
      * @return
      */
-    DepositoryResponseDTO<DepositoryBaseResponse> createProject(ProjectDTO projectDTO);
+    DepositoryResponseDTO<? extends DepositoryBaseResponse> createProject(ProjectDTO projectDTO);
 
     /**
      * 远程调用存管系统获取用户余额信息
@@ -38,4 +35,12 @@ public interface DepositoryRecordService extends IService<DepositoryRecord> {
      * @return
      */
     BalanceDetailsDTO getBalanceFromDepository(String userNo);
+
+    /**
+     * 投标预处理
+     * @param userAutoPreTransactionRequest
+     * @return
+     */
+    DepositoryResponseDTO<? extends DepositoryBaseResponse> userAutoPreTransaction(UserAutoPreTransactionRequest userAutoPreTransactionRequest);
+
 }
