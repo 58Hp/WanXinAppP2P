@@ -172,6 +172,9 @@ public class DepositoryRecordServiceImpl extends ServiceImpl<DepositoryRecordMap
             case "CONFIRM_LOAN":
                 depositoryResponse = depositoryApiAgent.confirmLoan(serviceName, platformNo, signature, reqData);
                 break;
+            case "MODIFY_PROJECT":
+                depositoryResponse = depositoryApiAgent.modifyProject(serviceName, platformNo, signature, reqData);
+                break;
             default:
                 return depositoryResponse;
         }
@@ -258,6 +261,24 @@ public class DepositoryRecordServiceImpl extends ServiceImpl<DepositoryRecordMap
         final String jsonString = JSON.toJSONString(loanRequest);
         // 封装通用方法, 请求银行存管系统
         return sendHttpGet("CONFIRM_LOAN", jsonString, depositoryRecord);
+    }
+
+    @Override
+    public DepositoryResponseDTO<? extends DepositoryBaseResponse> modifyProjectStatus(ModifyProjectStatusDTO modifyProjectStatusDTO) {
+        String requestNo = modifyProjectStatusDTO.getRequestNo();
+        DepositoryRecord depositoryRecord = new DepositoryRecord(requestNo, DepositoryRequestTypeCode.MODIFY_STATUS.getCode(),
+                "Project", modifyProjectStatusDTO.getId());
+        // 幂等性实现
+        DepositoryResponseDTO<DepositoryBaseResponse> responseDTO = handleIdempotent(depositoryRecord);
+        if (responseDTO != null) {
+            return responseDTO;
+        }
+        // 根据requestNo获取交易记录
+        depositoryRecord = getOne(new QueryWrapper<DepositoryRecord>().lambda().eq(DepositoryRecord::getRequestNo, requestNo));
+        // loanRequest 转为 json 进行数据签名
+        final String jsonString = JSON.toJSONString(modifyProjectStatusDTO);
+        // 封装通用方法, 请求银行存管系统
+        return sendHttpGet("MODIFY_PROJECT", jsonString, depositoryRecord);
     }
 
 }

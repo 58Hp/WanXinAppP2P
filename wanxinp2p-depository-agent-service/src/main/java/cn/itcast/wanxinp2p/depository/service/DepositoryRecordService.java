@@ -50,4 +50,10 @@ public interface DepositoryRecordService extends IService<DepositoryRecord> {
      */
     DepositoryResponseDTO<? extends DepositoryBaseResponse> confirmLoan(LoanRequest loanRequest);
 
+    /**
+     * 修改标的状态
+     * @param modifyProjectStatusDTO
+     * @return
+     */
+    DepositoryResponseDTO<? extends DepositoryBaseResponse> modifyProjectStatus(ModifyProjectStatusDTO modifyProjectStatusDTO);
 }

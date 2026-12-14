@@ -95,9 +95,9 @@ public class DepositoryAgentController implements DepositoryAgentApi {
             @Parameter(name = "modifyProjectStatusDTO", description = "修改标的状态DTO", required = true, schema = @Schema(implementation = ModifyProjectStatusDTO.class))
     })
     @PostMapping("l/modify-project-status")
-    public RestResponse<String> modifyProjectStatus(
-            @RequestBody ModifyProjectStatusDTO modifyProjectStatusDTO) {
-        return null;
+    public RestResponse<String> modifyProjectStatus(@RequestBody ModifyProjectStatusDTO modifyProjectStatusDTO) {
+        DepositoryResponseDTO<? extends DepositoryBaseResponse> depositoryResponse = depositoryRecordService.modifyProjectStatus(modifyProjectStatusDTO);
+        return getRestResponse(depositoryResponse);
     }
 
 }

@@ -4,6 +4,7 @@ import cn.itcast.wanxinp2p.api.depository.model.BalanceDetailsDTO;
 import cn.itcast.wanxinp2p.api.depository.model.DepositoryBaseResponse;
 import cn.itcast.wanxinp2p.api.depository.model.DepositoryResponseDTO;
 import cn.itcast.wanxinp2p.api.depository.model.UserAutoPreTransactionResponse;
+import cn.itcast.wanxinp2p.depository.agent.model.DepositoryModifyProjectResponse;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -38,4 +39,8 @@ public interface DepositoryApiAgent {
     @GetMapping(value = "/service", params = "serviceName=CONFIRM_LOAN")
     DepositoryResponseDTO<DepositoryBaseResponse> confirmLoan(@RequestParam String serviceName, @RequestParam String platformNo,
                                                         @RequestParam String signature, @RequestParam String reqData);
+
+    @GetMapping(value = "/service", params = "serviceName=MODIFY_PROJECT")
+    DepositoryResponseDTO<DepositoryModifyProjectResponse> modifyProject(@RequestParam String serviceName, @RequestParam String platformNo,
+                                                                         @RequestParam String signature, @RequestParam String reqData);
 }
