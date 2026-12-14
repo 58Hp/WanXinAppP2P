@@ -1,6 +1,8 @@
 package cn.itcast.wanxinp2p.transaction.agent;
 
 import cn.itcast.wanxinp2p.api.depository.model.BalanceDetailsDTO;
+import cn.itcast.wanxinp2p.api.depository.model.LoanRequest;
+import cn.itcast.wanxinp2p.api.depository.model.ModifyProjectStatusDTO;
 import cn.itcast.wanxinp2p.api.depository.model.UserAutoPreTransactionRequest;
 import cn.itcast.wanxinp2p.api.transaction.model.ProjectDTO;
 import cn.itcast.wanxinp2p.common.domain.RestResponse;
@@ -26,4 +28,9 @@ public interface DepositoryAgentApiAgent {
     @PostMapping("/l/user-auto-pre-transaction")
     RestResponse<String> userAutoPreTransaction(UserAutoPreTransactionRequest userAutoPreTransactionRequest);
 
+    @PostMapping("/l/confirm-loan")
+    RestResponse<String> confirmLoan(LoanRequest loanRequest);
+
+    @PostMapping("/l/modify-project-status")
+    RestResponse<String> modifyProjectStatus(ModifyProjectStatusDTO modifyProjectStatusDTO);
 }

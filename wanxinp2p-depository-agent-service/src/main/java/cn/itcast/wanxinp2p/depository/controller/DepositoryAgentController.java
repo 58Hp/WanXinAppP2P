@@ -79,4 +79,24 @@ public class DepositoryAgentController implements DepositoryAgentApi {
         return restResponse;
     }
 
+    @Override
+    @Operation(description = "审核标的满标放款", parameters = {
+            @Parameter(name = "loanRequest", description = "标的满标放款信息", required = true)
+    })
+    @PostMapping("l/confirm-loan")
+    public RestResponse<String> confirmLoan(@RequestBody LoanRequest loanRequest) {
+        return null;
+    }
+
+
+    @Override
+    @Operation(description = "修改标的状态", parameters = {
+            @Parameter(name = "modifyProjectStatusDTO", description = "修改标的状态DTO", required = true, schema = @Schema(implementation = ModifyProjectStatusDTO.class))
+    })
+    @PostMapping("l/modify-project-status")
+    public RestResponse<String> modifyProjectStatus(
+            @RequestBody ModifyProjectStatusDTO modifyProjectStatusDTO) {
+        return null;
+    }
+
 }

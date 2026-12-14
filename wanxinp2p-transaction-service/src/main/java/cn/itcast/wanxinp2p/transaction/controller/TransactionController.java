@@ -96,4 +96,17 @@ public class TransactionController implements TransactionApi {
         TenderDTO tenderDTO = projectService.createTender(projectInvestDTO);
         return RestResponse.success(tenderDTO);
     }
+
+    @Override
+    @Operation(description = "审核标的满标放款", parameters = {
+            @Parameter(name = "id", description = "标的id", required = true),
+            @Parameter(name = "approveStatus", description = "标的审核状态", required = true),
+            @Parameter(name = "commission", description = "平台佣金", required = true)
+    })
+    @PutMapping("/m/loans/{id}/projectStatus/{approveStatus}")
+    public RestResponse<String> loansApprovalStatus(@PathVariable("id")Long id,
+            @PathVariable("approveStatus")String approveStatus, String commission) {
+        return null;
+    }
+
 }
