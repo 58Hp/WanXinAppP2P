@@ -43,4 +43,11 @@ public interface DepositoryRecordService extends IService<DepositoryRecord> {
      */
     DepositoryResponseDTO<? extends DepositoryBaseResponse> userAutoPreTransaction(UserAutoPreTransactionRequest userAutoPreTransactionRequest);
 
+    /**
+     * 审核满标放款
+     * @param loanRequest
+     * @return
+     */
+    DepositoryResponseDTO<? extends DepositoryBaseResponse> confirmLoan(LoanRequest loanRequest);
+
 }

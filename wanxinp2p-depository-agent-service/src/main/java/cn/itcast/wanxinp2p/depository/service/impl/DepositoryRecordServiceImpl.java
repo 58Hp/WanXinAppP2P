@@ -136,7 +136,7 @@ public class DepositoryRecordServiceImpl extends ServiceImpl<DepositoryRecordMap
         // redData签名
         // 发送请求, 获取结果, 如果检验签名失败, 拦截器会在结果中放入: "signature", "false"
         DepositoryResponseDTO<? extends DepositoryBaseResponse> depositoryResponse =
-                depositoryApiAgent.createProject(serviceName, platformNo, signature, reqData);
+                mapServiceNameCallApi(serviceName, platformNo, signature, reqData);
         depositoryRecord.setResponseData(JSON.toJSONString(depositoryResponse));
         // 响应后, 根据结果更新数据库( 进行签名判断 )
         // 判断签名(signature)是为 false, 如果是说明验签失败!
@@ -169,6 +169,11 @@ public class DepositoryRecordServiceImpl extends ServiceImpl<DepositoryRecordMap
             case "USER_AUTO_PRE_TRANSACTION":
                 depositoryResponse = depositoryApiAgent.authorizeAutoPreTransaction(serviceName, platformNo, signature, reqData);
                 break;
+            case "CONFIRM_LOAN":
+                depositoryResponse = depositoryApiAgent.confirmLoan(serviceName, platformNo, signature, reqData);
+                break;
+            default:
+                return depositoryResponse;
         }
         return depositoryResponse;
     }
@@ -235,6 +240,24 @@ public class DepositoryRecordServiceImpl extends ServiceImpl<DepositoryRecordMap
         final String jsonString = JSON.toJSONString(userAutoPreTransactionRequest);
         // 向银行存管系统发送请求
         return sendHttpGet("USER_AUTO_PRE_TRANSACTION", jsonString, depositoryRecord);
+    }
+
+    @Override
+    public DepositoryResponseDTO<? extends DepositoryBaseResponse> confirmLoan(LoanRequest loanRequest) {
+        String requestNo = loanRequest.getRequestNo();
+        DepositoryRecord depositoryRecord = new DepositoryRecord(requestNo, DepositoryRequestTypeCode.FULL_LOAN.getCode(),
+                "LoanRequest", loanRequest.getId());
+        // 幂等性实现
+        DepositoryResponseDTO<DepositoryBaseResponse> responseDTO = handleIdempotent(depositoryRecord);
+        if (responseDTO != null) {
+            return responseDTO;
+        }
+        // 根据requestNo获取交易记录
+        depositoryRecord = getOne(new QueryWrapper<DepositoryRecord>().lambda().eq(DepositoryRecord::getRequestNo, requestNo));
+        // loanRequest 转为 json 用于数据签名
+        final String jsonString = JSON.toJSONString(loanRequest);
+        // 封装通用方法, 请求银行存管系统
+        return sendHttpGet("CONFIRM_LOAN", jsonString, depositoryRecord);
     }
 
 }

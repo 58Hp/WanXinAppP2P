@@ -34,4 +34,8 @@ public interface DepositoryApiAgent {
 
     @GetMapping(value = "/balance-details/{userNo}")
     BalanceDetailsDTO getBalanceFromDepository(@PathVariable String userNo);
+
+    @GetMapping(value = "/service", params = "serviceName=CONFIRM_LOAN")
+    DepositoryResponseDTO<DepositoryBaseResponse> confirmLoan(@RequestParam String serviceName, @RequestParam String platformNo,
+                                                        @RequestParam String signature, @RequestParam String reqData);
 }

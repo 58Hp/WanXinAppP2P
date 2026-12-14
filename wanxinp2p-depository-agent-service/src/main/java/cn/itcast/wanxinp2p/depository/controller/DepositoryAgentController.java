@@ -85,7 +85,8 @@ public class DepositoryAgentController implements DepositoryAgentApi {
     })
     @PostMapping("l/confirm-loan")
     public RestResponse<String> confirmLoan(@RequestBody LoanRequest loanRequest) {
-        return null;
+        DepositoryResponseDTO<? extends DepositoryBaseResponse> depositoryResponse = depositoryRecordService.confirmLoan(loanRequest);
+        return getRestResponse(depositoryResponse);
     }
 
 
