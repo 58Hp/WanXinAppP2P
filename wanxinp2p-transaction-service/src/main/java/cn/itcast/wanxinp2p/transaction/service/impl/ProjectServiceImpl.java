@@ -1,7 +1,11 @@
 package cn.itcast.wanxinp2p.transaction.service.impl;
 
 import cn.itcast.wanxinp2p.api.consumer.model.ConsumerDTO;
+import cn.itcast.wanxinp2p.api.depository.model.LoanDetailRequest;
+import cn.itcast.wanxinp2p.api.depository.model.LoanRequest;
+import cn.itcast.wanxinp2p.api.depository.model.ModifyProjectStatusDTO;
 import cn.itcast.wanxinp2p.api.depository.model.UserAutoPreTransactionRequest;
+import cn.itcast.wanxinp2p.api.repayment.model.ProjectWithTendersDTO;
 import cn.itcast.wanxinp2p.api.transaction.model.*;
 import cn.itcast.wanxinp2p.common.domain.*;
 import cn.itcast.wanxinp2p.common.util.CodeNoUtil;
@@ -29,6 +33,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -404,5 +409,122 @@ public class ProjectServiceImpl extends ServiceImpl<ProjectMapper, Project> impl
             throw new BusinessException(TransactionErrorCode.E_150113);
         }
         return response;
+    }
+
+    @Override
+    @Transactional(rollbackFor = BusinessException.class)
+    public String loansApprovalStatus(Long id, String approveStatus, String commission) {
+        // 获取需要的参数
+        Project project = getById(id);
+        QueryWrapper<Tender> queryWrapper = new QueryWrapper<>();
+        queryWrapper.lambda().eq(Tender::getProjectId, id);
+        List<Tender> tenderList = tenderMapper.selectList(queryWrapper);
+        LoanRequest loanRequest = generateLoanRequest(project, tenderList, commission);
+        // 放款
+        callDepositoryAgentToConfirmLoan(loanRequest, project);
+        // 响应成功, 更新投标信息为已放款
+        updateTenderStatusAlreadyLoan(tenderList);
+        // 调用存管代理服务，修改状态为还款中
+        callDepositoryAgentUpdateTenderStatusToRepay(project, loanRequest);
+        // 如果处理成功，就修改标的状态为还款中
+        updateLocalTenderStatusToRepay(project);
+        // 第四阶段：启动还款
+        // 封装调用还款服务请求对象的数据
+        ProjectWithTendersDTO projectWithTendersDTO = new ProjectWithTendersDTO();
+        // 封装标的信息
+        projectWithTendersDTO.setProject(ProjectConverter.INSTANCE.toProjectDTO(project));
+        // 封装投标信息
+        projectWithTendersDTO.setTenders(TenderConverter.INSTANCE.toTenderDTOList(tenderList));
+        // 封装投资人让利
+        projectWithTendersDTO.setCommissionInvestorAnnualRate(configService.getCommissionInvestorAnnualRate());
+        // 封装借款人让利
+        projectWithTendersDTO.setCommissionBorrowerAnnualRate(configService.getCommissionBorrowerAnnualRate());
+        // 调用还款服务, 启动还款(生成还款计划、应收明细)
+        // todo
+        return "审核成功";
+    }
+
+    private void callDepositoryAgentToConfirmLoan(LoanRequest loanRequest, Project project) {
+        // 请求存管代理服务
+        final RestResponse<String> restResponse = depositoryAgentApiAgent.confirmLoan(loanRequest);
+        if (!DepositoryReturnCode.RETURN_CODE_00000.getCode().equals(restResponse.getResult())) {
+            // 失败抛出一个业务异常
+            log.warn(String.format("审核满标放款失败 ! 标的ID为: %d, 存管代理服务返回的状态为: %s", project.getId(), restResponse.getResult()));
+            throw new BusinessException(TransactionErrorCode.E_150113);
+        }
+    }
+
+    /**
+     * 将服务记录的标的信息修改为还款中
+     * @param project
+     */
+    private void updateLocalTenderStatusToRepay(Project project) {
+        project.setProjectStatus(ProjectCode.REPAYING.getCode());
+        updateById(project);
+    }
+
+    /**
+     * 将标的状态和银行同步
+     * @param project
+     * @param loanRequest
+     */
+    private void callDepositoryAgentUpdateTenderStatusToRepay(Project project, LoanRequest loanRequest) {
+        ModifyProjectStatusDTO modifyProjectStatusDTO = new ModifyProjectStatusDTO();
+        modifyProjectStatusDTO.setId(project.getId());
+        modifyProjectStatusDTO.setProjectStatus(ProjectCode.REPAYING.getCode());
+        modifyProjectStatusDTO.setRequestNo(loanRequest.getRequestNo());
+        // 执行请求
+        final RestResponse<String> modifyProjectProjectStatus = depositoryAgentApiAgent.modifyProjectStatus(modifyProjectStatusDTO);
+        if (DepositoryReturnCode.RETURN_CODE_00000.getCode().equals(modifyProjectProjectStatus.getResult())) {
+            // 失败抛出一个业务异常
+            log.warn(String.format("审核满标放款失败 ! 标的ID为: %d, 存管代理服务返回的状态为: %s", project.getId(), modifyProjectProjectStatus.getResult()));
+            throw new BusinessException(TransactionErrorCode.E_150113);
+        }
+    }
+
+    /**
+     * 根据标的及投标信息生成放款明细
+     */
+    public LoanRequest generateLoanRequest(Project project, List<Tender> tenderList, String commission) {
+        LoanRequest loanRequest = new LoanRequest();
+        // 设置标的id
+        loanRequest.setId(project.getId());
+        // 设置平台佣金
+        if (StringUtils.isNotBlank(commission)) {
+            loanRequest.setCommission(new BigDecimal(commission));
+        }
+        // 设置标的编码
+        loanRequest.setProjectNo(project.getProjectNo());
+        // 设置请求流水号( 标的不没有需要生成新的 )
+
+        loanRequest.setRequestNo(CodeNoUtil.getNo(CodePrefixCode.CODE_REQUEST_PREFIX));
+        // 处理放款明细
+        List<LoanDetailRequest> details = new ArrayList<>();
+        tenderList.forEach(tender -> {
+            final LoanDetailRequest loanDetailRequest = new LoanDetailRequest();
+            // 设置放款金额
+            loanDetailRequest.setAmount(tender.getAmount());
+            // 设置预处理业务流水号
+            loanDetailRequest.setPreRequestNo(tender.getRequestNo());
+            details.add(loanDetailRequest);
+        });
+        // 设置放款明细
+        loanRequest.setDetails(details);
+        // 返回封装好的数据
+        return loanRequest;
+    }
+
+    /**
+     * 更新投标信息: 已放款
+     *
+     * @param tenderList
+     */
+    private void updateTenderStatusAlreadyLoan(List<Tender> tenderList) {
+        tenderList.forEach(tender -> {
+            // 设置状态为已放款
+            tender.setTenderStatus(TradingCode.LOAN.getCode());
+            // 更新数据库
+            tenderMapper.updateById(tender);
+        });
     }
 }

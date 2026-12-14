@@ -21,7 +21,7 @@ public class ModifyProjectStatusDTO {
      */
     private String projectNo;
     /**
-     * 更新标的状态
+     * 标的状态
      */
     private String projectStatus;
 

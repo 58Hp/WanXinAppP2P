@@ -104,9 +104,10 @@ public class TransactionController implements TransactionApi {
             @Parameter(name = "commission", description = "平台佣金", required = true)
     })
     @PutMapping("/m/loans/{id}/projectStatus/{approveStatus}")
-    public RestResponse<String> loansApprovalStatus(@PathVariable("id")Long id,
-            @PathVariable("approveStatus")String approveStatus, String commission) {
-        return null;
+    public RestResponse<String> loansApprovalStatus(@PathVariable("id") Long id,
+                                                    @PathVariable("approveStatus") String approveStatus, String commission) {
+        String result = projectService.loansApprovalStatus(id, approveStatus, commission);
+        return RestResponse.success(result);
     }
 
 }
