@@ -19,6 +19,7 @@
         <module>wanxindepository</module>
         <module>wanxinp2p-transaction-service</module>
         <module>wanxinp2p-content-search-service</module>
+        <module>wanxinp2p-repayment-service</module>
     </modules>
 
     <parent>

@@ -1,0 +1,39 @@
+spring:
+  application:
+    name: uaa-service
+  main:
+    allow-bean-definition-overriding: true
+  cloud:
+    nacos:
+      discovery:
+        server-addr: 127.0.0.1:8848
+      config:
+        server-addr: 127.0.0.1:8848
+        import-check:
+          enabled: false
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://localhost:3307/p2p_uaa?useUnicode=true&characterEncoding=utf8&autoReconnect=true&serverTimezone=Asia/Shanghai&useSSL=false
+    username: root
+    password: root
+  security:
+    user:
+      name: user
+      password: "123"
+  freemarker:
+    suffix: .html
+
+server:
+  servlet:
+    context-path: /uaa
+    encoding:
+      charset: UTF-8
+      force: true
+      enabled: true
+  forward-headers-strategy: framework
+
+swagger:
+  enable: true
+
+logging:
+  config: classpath:log4j2-dev.xml

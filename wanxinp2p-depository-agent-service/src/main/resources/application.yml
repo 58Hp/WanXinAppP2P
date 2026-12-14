@@ -1,0 +1,42 @@
+spring:
+  application:
+    name: depository-agent-service
+  config:
+    import: optional:nacos:depository-agent-service?group=DEFAULT_GROUP
+  cloud:
+    nacos:
+      discovery:
+        server-addr: 127.0.0.1:8848
+      config:
+        server-addr: 127.0.0.1:8848
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://localhost:3307/p2p_depository_agent?useUnicode=true&characterEncoding=utf8&autoReconnect=true&serverTimezone=Asia/Shanghai&useSSL=false
+    username: root
+    password: root
+  data:
+    redis:
+      host: localhost
+      port: 6379
+
+server:
+  servlet:
+    context-path: /depository-agent
+
+logging:
+  config: classpath:log4j2-dev.xml
+
+seata:
+  registry:
+    type: nacos
+    nacos:
+      application: seata-server
+      server-addr: 127.0.0.1:8848
+      group: SEATA_GROUP
+  config:
+    type: file
+
+rocketmq:
+  name-server: 127.0.0.1:9876
+  producer:
+    group: depository-agent-producer

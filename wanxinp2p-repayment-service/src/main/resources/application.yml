@@ -1,0 +1,23 @@
+spring:
+  application:
+    name: repayment-service
+  config:
+    import: optional:nacos:repayment-service.yaml?group=DEFAULT_GROUP
+  cloud:
+    nacos:
+      discovery:
+        server-addr: 127.0.0.1:8848
+      config:
+        server-addr: 127.0.0.1:8848
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://localhost:3307/p2p_consumer?useUnicode=true&characterEncoding=utf8&autoReconnect=true&serverTimezone=Asia/Shanghai&useSSL=false
+    username: root
+    password: root
+
+server:
+  servlet:
+    context-path: /repayment
+
+logging:
+  config: classpath:log4j2-dev.xml

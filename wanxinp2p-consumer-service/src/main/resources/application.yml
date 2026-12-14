@@ -1,0 +1,53 @@
+spring:
+  application:
+    name: consumer-service
+  config:
+    import: optional:nacos:consumer-service.yaml?group=DEFAULT_GROUP
+  cloud:
+    nacos:
+      discovery:
+        server-addr: 127.0.0.1:8848
+      config:
+        server-addr: 127.0.0.1:8848
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://localhost:3307/p2p_consumer?useUnicode=true&characterEncoding=utf8&autoReconnect=true&serverTimezone=Asia/Shanghai&useSSL=false
+    username: root
+    password: root
+
+server:
+  servlet:
+    context-path: /consumer
+    encoding:
+      charset: UTF-8
+      force: true
+      enabled: true
+
+swagger:
+  enable: true
+
+logging:
+  config: classpath:log4j2-dev.xml
+
+mybatis-plus:
+  mapper-locations: classpath*:mybatis/*.xml
+  type-aliases-package: cn.itcast.wanxinp2p.consumer.entity
+
+seata:
+  registry:
+    type: nacos
+    nacos:
+      application: seata-server
+      server-addr: 127.0.0.1:8848
+      group: SEATA_GROUP
+  config:
+    type: file
+  tx-service-group: wanxinp2p-tx-group
+  service:
+    vgroup-mapping:
+      wanxinp2p-tx-group: default
+
+rocketmq:
+  name-server: 127.0.0.1:9876
+  consumer:
+    group: CID_P2P_GATEWAY_NOTIFY
