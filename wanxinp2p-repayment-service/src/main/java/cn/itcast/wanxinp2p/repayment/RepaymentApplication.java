@@ -11,10 +11,10 @@ import org.springframework.transaction.annotation.EnableTransactionManagement;
 @EnableDiscoveryClient
 @EnableTransactionManagement
 @EnableFeignClients(basePackages = "cn.itcast.wanxinp2p.repayment")
-public class RepaymentService {
+public class RepaymentApplication {
 
 	public static void main(String[] args) {
-		SpringApplication.run(RepaymentService.class, args);
+		SpringApplication.run(RepaymentApplication.class, args);
 	}
 
 }

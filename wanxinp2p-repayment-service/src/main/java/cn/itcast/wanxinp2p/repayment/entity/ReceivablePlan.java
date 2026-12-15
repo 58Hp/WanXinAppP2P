@@ -2,6 +2,7 @@ package cn.itcast.wanxinp2p.repayment.entity;
 
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
+import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Data;
 
 import java.io.Serializable;
@@ -17,6 +18,7 @@ import java.time.LocalDateTime;
  * @since 2019-05-22
  */
 @Data
+@TableName("receivable_plan")
 public class ReceivablePlan implements Serializable {
 
     private static final long serialVersionUID = 1L;
