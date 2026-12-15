@@ -475,7 +475,7 @@ public class ProjectServiceImpl extends ServiceImpl<ProjectMapper, Project> impl
         modifyProjectStatusDTO.setRequestNo(loanRequest.getRequestNo());
         // 执行请求
         final RestResponse<String> modifyProjectProjectStatus = depositoryAgentApiAgent.modifyProjectStatus(modifyProjectStatusDTO);
-        if (DepositoryReturnCode.RETURN_CODE_00000.getCode().equals(modifyProjectProjectStatus.getResult())) {
+        if (!DepositoryReturnCode.RETURN_CODE_00000.getCode().equals(modifyProjectProjectStatus.getResult())) {
             // 失败抛出一个业务异常
             log.warn(String.format("审核满标放款失败 ! 标的ID为: %d, 存管代理服务返回的状态为: %s", project.getId(), modifyProjectProjectStatus.getResult()));
             throw new BusinessException(TransactionErrorCode.E_150113);
