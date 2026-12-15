@@ -28,11 +28,11 @@ public class P2pTransactionListener implements RocketMQLocalTransactionListener 
         //2. 执行本地事务
         Boolean result = projectService.updateProjectStatusAndStartRepayment(project);
         //3. 返回执行结果
-        if(result){
-          return RocketMQLocalTransactionState.COMMIT;
-         }else{
-          return RocketMQLocalTransactionState.ROLLBACK;
-         }
+        if (result) {
+            return RocketMQLocalTransactionState.COMMIT;
+        } else {
+            return RocketMQLocalTransactionState.ROLLBACK;
+        }
     }
 
     /**
