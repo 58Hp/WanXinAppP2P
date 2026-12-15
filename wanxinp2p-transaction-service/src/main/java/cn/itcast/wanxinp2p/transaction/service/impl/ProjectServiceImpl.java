@@ -23,6 +23,7 @@ import cn.itcast.wanxinp2p.transaction.entity.Project;
 import cn.itcast.wanxinp2p.transaction.entity.Tender;
 import cn.itcast.wanxinp2p.transaction.mapper.ProjectMapper;
 import cn.itcast.wanxinp2p.transaction.mapper.TenderMapper;
+import cn.itcast.wanxinp2p.transaction.mq.P2pTransactionProducer;
 import cn.itcast.wanxinp2p.transaction.service.ConfigService;
 import cn.itcast.wanxinp2p.transaction.service.ProjectService;
 import com.alibaba.cloud.commons.lang.StringUtils;
@@ -58,6 +59,9 @@ public class ProjectServiceImpl extends ServiceImpl<ProjectMapper, Project> impl
 
     @Autowired
     private TenderMapper tenderMapper;
+
+    @Autowired
+    private P2pTransactionProducer p2pTransactionProducer;
 
 
     @Override
@@ -428,7 +432,17 @@ public class ProjectServiceImpl extends ServiceImpl<ProjectMapper, Project> impl
         callDepositoryAgentUpdateTenderStatusToRepay(project, loanRequest);
         // 如果处理成功，就修改标的状态为还款中
         updateLocalTenderStatusToRepay(project);
-        // 第四阶段：启动还款
+        // 启动还款
+        sendMsgToStartRepaymen(project, tenderList);
+        return "审核成功";
+    }
+
+    /**
+     * 第四阶段：启动还款
+     * @param project
+     * @param tenderList
+     */
+    private void sendMsgToStartRepaymen(Project project, List<Tender> tenderList) {
         // 封装调用还款服务请求对象的数据
         ProjectWithTendersDTO projectWithTendersDTO = new ProjectWithTendersDTO();
         // 封装标的信息
@@ -440,9 +454,16 @@ public class ProjectServiceImpl extends ServiceImpl<ProjectMapper, Project> impl
         // 封装借款人让利
         projectWithTendersDTO.setCommissionBorrowerAnnualRate(configService.getCommissionBorrowerAnnualRate());
         // 调用还款服务, 启动还款(生成还款计划、应收明细)
-        // todo
-        return "审核成功";
+        p2pTransactionProducer.updateProjectStatusAndStartRepayment(project,projectWithTendersDTO);
     }
+
+    @Transactional(rollbackFor = BusinessException.class)
+    @Override
+    public Boolean updateProjectStatusAndStartRepayment(Project project) {
+        project.setProjectStatus(ProjectCode.REPAYING.getCode());
+        return updateById(project);
+    }
+
 
     private void callDepositoryAgentToConfirmLoan(LoanRequest loanRequest, Project project) {
         // 请求存管代理服务
@@ -527,4 +548,6 @@ public class ProjectServiceImpl extends ServiceImpl<ProjectMapper, Project> impl
             tenderMapper.updateById(tender);
         });
     }
+    
+    
 }

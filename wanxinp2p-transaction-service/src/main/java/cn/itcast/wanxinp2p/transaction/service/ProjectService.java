@@ -2,6 +2,7 @@ package cn.itcast.wanxinp2p.transaction.service;
 
 import cn.itcast.wanxinp2p.api.transaction.model.*;
 import cn.itcast.wanxinp2p.common.domain.PageVO;
+import cn.itcast.wanxinp2p.transaction.entity.Project;
 
 import java.util.List;
 
@@ -67,4 +68,10 @@ public interface ProjectService {
      */
     String loansApprovalStatus(Long id, String approveStatus, String commission);
 
+    /**
+     * 执行本地事务，将标的状态修改为还款中
+     * @param project
+     * @return
+     */
+    Boolean updateProjectStatusAndStartRepayment(Project project);
 }

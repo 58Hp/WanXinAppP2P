@@ -64,6 +64,7 @@ CREATE TABLE `repayment_plan`
     `REPAYMENT_STATUS`      varchar(50) CHARACTER SET utf8 COLLATE utf8_general_ci DEFAULT NULL COMMENT '应还状态0.待还,1.已还， 2.部分还款',
     `CREATE_DATE`           datetime                                               DEFAULT NULL COMMENT '计划创建时间',
     `COMMISSION`            decimal(10, 2)                                         DEFAULT NULL COMMENT '年化利率(平台佣金，利差)',
-    PRIMARY KEY (`ID`)
+    PRIMARY KEY (`ID`),
+    UNIQUE INDEX `plan_unique` (`CONSUMER_ID`, `PROJECT_ID`, `NUMBER_OF_PERIODS`)
 ) ENGINE = InnoDB
   DEFAULT CHARSET = utf8 COMMENT ='借款人还款计划';
