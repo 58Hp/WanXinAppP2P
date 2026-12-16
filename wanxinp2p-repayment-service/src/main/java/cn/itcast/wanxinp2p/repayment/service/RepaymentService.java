@@ -1,6 +1,7 @@
 package cn.itcast.wanxinp2p.repayment.service;
 
 import cn.itcast.wanxinp2p.api.repayment.model.ProjectWithTendersDTO;
+import cn.itcast.wanxinp2p.api.repayment.model.RepaymentRequest;
 import cn.itcast.wanxinp2p.repayment.entity.RepaymentDetail;
 import cn.itcast.wanxinp2p.repayment.entity.RepaymentPlan;
 
@@ -42,4 +43,11 @@ public interface RepaymentService {
      */
     Boolean preRepayment(RepaymentPlan repaymentPlan, String preRequestNo);
 
+
+    /**
+     * 远程调用确认还款接口
+     * @param repaymentPlan
+     * @param repaymentRequest
+     */
+    void invokeConfirmRepayment(RepaymentPlan repaymentPlan, RepaymentRequest repaymentRequest);
 }

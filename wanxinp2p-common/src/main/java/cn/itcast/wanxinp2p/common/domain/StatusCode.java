@@ -1,7 +1,14 @@
 package cn.itcast.wanxinp2p.common.domain;
 
+import lombok.Getter;
+
+@Getter
 public enum StatusCode {
 
+    /**
+     * 处理中
+     */
+    STATUS_WORKING(3, "处理中/已同步"),
     /**
      * 发/同布失败
      */
@@ -17,24 +24,9 @@ public enum StatusCode {
 
     private Integer code;
     private String desc;
+
     StatusCode(int code, String desc) {
         this.code = code;
-        this.desc = desc;
-    }
-
-    public int getCode() {
-        return code;
-    }
-
-    public void setCode(int code) {
-        this.code = code;
-    }
-
-    public String getDesc() {
-        return desc;
-    }
-
-    public void setDesc(String desc) {
         this.desc = desc;
     }
 }

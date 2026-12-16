@@ -2,16 +2,19 @@ package cn.itcast.wanxinp2p.repayment.service.impl;
 
 import cn.itcast.wanxinp2p.api.depository.model.UserAutoPreTransactionRequest;
 import cn.itcast.wanxinp2p.api.repayment.model.ProjectWithTendersDTO;
+import cn.itcast.wanxinp2p.api.repayment.model.RepaymentDetailRequest;
+import cn.itcast.wanxinp2p.api.repayment.model.RepaymentRequest;
 import cn.itcast.wanxinp2p.api.transaction.model.ProjectDTO;
 import cn.itcast.wanxinp2p.api.transaction.model.TenderDTO;
 import cn.itcast.wanxinp2p.common.domain.*;
 import cn.itcast.wanxinp2p.common.util.CodeNoUtil;
 import cn.itcast.wanxinp2p.common.util.DateUtil;
 import cn.itcast.wanxinp2p.repayment.agent.DepositoryAgentApiAgent;
+import cn.itcast.wanxinp2p.repayment.entity.ReceivableDetail;
 import cn.itcast.wanxinp2p.repayment.entity.ReceivablePlan;
 import cn.itcast.wanxinp2p.repayment.entity.RepaymentDetail;
 import cn.itcast.wanxinp2p.repayment.entity.RepaymentPlan;
-import cn.itcast.wanxinp2p.repayment.mapper.PlanMapper;
+import cn.itcast.wanxinp2p.repayment.mapper.ReceivableDetailMapper;
 import cn.itcast.wanxinp2p.repayment.mapper.ReceivablePlanMapper;
 import cn.itcast.wanxinp2p.repayment.mapper.RepaymentDetailMapper;
 import cn.itcast.wanxinp2p.repayment.mapper.RepaymentPlanMapper;
@@ -34,13 +37,13 @@ import java.util.Map;
 @Slf4j
 public class RepaymentServiceImpl implements RepaymentService {
     @Autowired
-    private PlanMapper planMapper;
-    @Autowired
     private ReceivablePlanMapper receivablePlanMapper;
     @Autowired
     private RepaymentPlanMapper repaymentPlanMapper;
     @Autowired
     private RepaymentDetailMapper repaymentDetailMapper;
+    @Autowired
+    private ReceivableDetailMapper receivableDetailMapper;
     @Autowired
     private DepositoryAgentApiAgent depositoryAgentApiAgent;
 
@@ -120,7 +123,7 @@ public class RepaymentServiceImpl implements RepaymentService {
             // 设置平台佣金( 借款人让利 ) 注意这个地方是 具体佣金
             repaymentPlan.setCommission(commissionMap.get(k));
             // 保存到数据库
-            planMapper.insert(repaymentPlan);
+            repaymentPlanMapper.insert(repaymentPlan);
             repaymentPlanList.add(repaymentPlan);
         });
         return repaymentPlanList;
@@ -174,7 +177,7 @@ public class RepaymentServiceImpl implements RepaymentService {
     public RepaymentDetail saveRepaymentDetail(RepaymentPlan repaymentPlan) {
         RepaymentDetail repaymentDetail = repaymentDetailMapper.selectOne(
                 Wrappers.<RepaymentDetail>lambdaQuery().eq(RepaymentDetail::getRepaymentPlanId, repaymentPlan.getId()));
-        if(repaymentDetail != null){
+        if (repaymentDetail != null) {
             return repaymentDetail;
         }
         repaymentDetail = new RepaymentDetail();
@@ -194,20 +197,74 @@ public class RepaymentServiceImpl implements RepaymentService {
     }
 
     @Override
+    @Transactional
     public void executeRepayment(String date) {
         //查询所有到期的还款计划
         List<RepaymentPlan> repaymentPlanList = selectDueRepayment(date);
-        repaymentPlanList.forEach(repaymentPlan -> {
-            //生成还款明细（未同步）
+        for (RepaymentPlan repaymentPlan : repaymentPlanList) {//生成还款明细（未同步）
             RepaymentDetail repaymentDetail = saveRepaymentDetail(repaymentPlan);
             //还款预处理
             String preRequestNo = repaymentDetail.getRequestNo();
             Boolean preRepaymentResult = preRepayment(repaymentPlan, preRequestNo);
-            if (preRepaymentResult) {
-                // 未完待续... ...
+            // 预还款成功，启动还款
+            if (!preRepaymentResult) {
+                continue;// 预还款失败
             }
-        });
+            RepaymentRequest repaymentRequest = generateRepaymentRequest(repaymentPlan, preRequestNo);
+            //修改标记位为处理中
+            updatePreRepaymentCompletedStatus(repaymentPlan, repaymentRequest);
+
+            invokeConfirmRepayment(repaymentPlan, repaymentRequest);
+            //修改标记位为已完成
+            updateRepaymentCompletedStatus(repaymentPlan, repaymentRequest);
+        }
     }
+
+    /**
+     * 构造还款信息请求数据
+     */
+    private RepaymentRequest generateRepaymentRequest(RepaymentPlan repaymentPlan,
+                                                      String preRequestNo) {
+        //根据还款计划id, 获取应收计划
+        final List<ReceivablePlan> receivablePlanList =
+                receivablePlanMapper.selectList(Wrappers.<ReceivablePlan>lambdaQuery()
+                        .eq(ReceivablePlan::getRepaymentId, repaymentPlan.getId()));
+        //封装请求数据
+        RepaymentRequest repaymentRequest = new RepaymentRequest();
+        // 还款总额
+        repaymentRequest.setAmount(repaymentPlan.getAmount());
+        // 业务实体id
+        repaymentRequest.setId(repaymentPlan.getId());
+        // 向借款人收取的佣金
+        repaymentRequest.setCommission(repaymentPlan.getCommission());
+        // 标的编码
+        repaymentRequest.setProjectNo(repaymentPlan.getProjectNo());
+        // 请求流水号
+
+        repaymentRequest.setRequestNo(CodeNoUtil.getNo(CodePrefixCode.CODE_REQUEST_PREFIX));
+        // 预处理业务流水号
+        repaymentRequest.setPreRequestNo(preRequestNo);
+        // 放款明细
+        List<RepaymentDetailRequest> detailRequests = new ArrayList<>();
+        for (ReceivablePlan receivablePlan : receivablePlanList) {
+            RepaymentDetailRequest detailRequest = new RepaymentDetailRequest();
+            // 投资人用户编码
+            detailRequest.setUserNo(receivablePlan.getUserNo());
+            // 向投资人收取的佣金
+            detailRequest.setCommission(receivablePlan.getCommission());
+            // 派息 - 无
+            // 投资人应得本金
+            detailRequest.setAmount(receivablePlan.getPrincipal());
+            // 投资人应得利息
+            detailRequest.setInterest(receivablePlan.getInterest());
+            // 添加到集合
+            detailRequests.add(detailRequest);
+        }
+        // 还款明细请求信息
+        repaymentRequest.setDetails(detailRequests);
+        return repaymentRequest;
+    }
+
 
     @Override
     public Boolean preRepayment(RepaymentPlan repaymentPlan, String preRequestNo) {
@@ -244,5 +301,69 @@ public class RepaymentServiceImpl implements RepaymentService {
         userAutoPreTransactionRequest.setId(repaymentPlan.getId());
         // 返回结果
         return userAutoPreTransactionRequest;
+    }
+
+    @Transactional
+    public Boolean updatePreRepaymentCompletedStatus(RepaymentPlan repaymentPlan, RepaymentRequest repaymentRequest) {
+        //1. 更新还款明细：已同步
+        String preRequestNo = repaymentRequest.getPreRequestNo();
+        repaymentDetailMapper.update(null, Wrappers.<RepaymentDetail>lambdaUpdate()
+                .set(RepaymentDetail::getStatus, StatusCode.STATUS_WORKING.getCode())
+                .eq(RepaymentDetail::getRequestNo, preRequestNo));
+        //2.1 更新receivable_plan表为：已收
+        //根据还款计划id，查询应收计划
+        List<ReceivablePlan> rereceivablePlanList =
+                receivablePlanMapper.selectList(Wrappers.<ReceivablePlan>lambdaQuery()
+                        .eq(ReceivablePlan::getRepaymentId, repaymentPlan.getId()));
+        for (ReceivablePlan receivablePlan : rereceivablePlanList) {
+            receivablePlan.setReceivableStatus(StatusCode.STATUS_WORKING.getCode());
+            receivablePlanMapper.updateById(receivablePlan);
+            //2.2 保存数据到receivable_detail
+            ReceivableDetail existingReceivableDetail = receivableDetailMapper.selectOne(Wrappers.<ReceivableDetail>lambdaQuery()
+                    .eq(ReceivableDetail::getReceivableId, receivablePlan.getId()));
+            if(existingReceivableDetail != null){
+                continue;
+            }
+            // 构造应收明细
+            ReceivableDetail receivableDetail = new ReceivableDetail();
+            // 应收项标识
+            receivableDetail.setReceivableId(receivablePlan.getId());
+            // 实收本息
+            receivableDetail.setAmount(receivablePlan.getAmount());
+            // 实收时间
+            receivableDetail.setReceivableDate(DateUtil.now());
+            // 保存投资人应收明细
+            receivableDetailMapper.insert(receivableDetail);
+        }
+        //3. 更新还款计划：已还款
+        repaymentPlan.setRepaymentStatus(String.valueOf(StatusCode.STATUS_WORKING.getCode()));
+        int rows = repaymentPlanMapper.updateById(repaymentPlan);
+        return rows > 0;
+    }
+
+    @Transactional
+    public Boolean updateRepaymentCompletedStatus(RepaymentPlan repaymentPlan, RepaymentRequest repaymentRequest) {
+        //1. 更新还款明细：已同步
+        String preRequestNo = repaymentRequest.getPreRequestNo();
+        repaymentDetailMapper.update(null, Wrappers.<RepaymentDetail>lambdaUpdate()
+                .set(RepaymentDetail::getStatus, StatusCode.STATUS_IN.getCode())
+                .eq(RepaymentDetail::getRequestNo, preRequestNo));
+        //2.1 更新receivable_plan表为：已收
+        //根据还款计划id，查询应收计划
+        receivablePlanMapper.update(null, Wrappers.<ReceivablePlan>lambdaUpdate()
+                .set(ReceivablePlan::getReceivableStatus, StatusCode.STATUS_IN.getCode())
+                .eq(ReceivablePlan::getRepaymentId, repaymentPlan.getId()));
+        //3. 更新还款计划：已还款
+        repaymentPlan.setRepaymentStatus(String.valueOf(StatusCode.STATUS_IN.getCode()));
+        int rows = repaymentPlanMapper.updateById(repaymentPlan);
+        return rows > 0;
+    }
+
+    @Override
+    public void invokeConfirmRepayment(RepaymentPlan repaymentPlan, RepaymentRequest repaymentRequest) {
+        RestResponse<String> repaymentResponse = depositoryAgentApiAgent.confirmRepayment(repaymentRequest);
+        if(!DepositoryReturnCode.RETURN_CODE_00000.getCode().equals(repaymentResponse.getResult())) {
+            throw new RuntimeException("还款失败");
+        }
     }
 }
