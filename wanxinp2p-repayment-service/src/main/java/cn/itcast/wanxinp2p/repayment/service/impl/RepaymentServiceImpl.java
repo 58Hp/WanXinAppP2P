@@ -189,4 +189,16 @@ public class RepaymentServiceImpl implements RepaymentService {
         return repaymentDetail;
     }
 
+    @Override
+    public void executeRepayment(String date) {
+        //查询所有到期的还款计划
+        List<RepaymentPlan> repaymentPlanList = selectDueRepayment(date);
+        repaymentPlanList.forEach(repaymentPlan -> {
+            //生成还款明细（未同步）
+            RepaymentDetail repaymentDetail = saveRepaymentDetail(repaymentPlan);
+            //未完待续...
+
+        });
+    }
+
 }

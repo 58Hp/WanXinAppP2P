@@ -7,9 +7,7 @@ import cn.itcast.wanxinp2p.repayment.service.RepaymentService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 /**
  * 还款微服务的Controller
@@ -29,4 +27,11 @@ public class RepaymentController implements RepaymentApi {
         return RestResponse.success(result);
 
     }
+
+    @Operation(summary = "测试用户还款")
+    @GetMapping("/execute-repayment/{date}")
+    public void testExecuteRepayment(@PathVariable String date) {
+        repaymentService.executeRepayment(date);
+    }
+
 }
