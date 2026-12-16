@@ -2,9 +2,11 @@ package cn.itcast.wanxinp2p.depository.service.impl;
 
 import cn.itcast.wanxinp2p.api.consumer.model.ConsumerRequest;
 import cn.itcast.wanxinp2p.api.depository.model.*;
+import cn.itcast.wanxinp2p.api.repayment.model.RepaymentRequest;
 import cn.itcast.wanxinp2p.api.transaction.model.ProjectDTO;
 import cn.itcast.wanxinp2p.common.cache.Cache;
 import cn.itcast.wanxinp2p.common.domain.BusinessException;
+import cn.itcast.wanxinp2p.common.domain.PreprocessBusinessTypeCode;
 import cn.itcast.wanxinp2p.common.domain.StatusCode;
 import cn.itcast.wanxinp2p.common.util.EncryptUtil;
 import cn.itcast.wanxinp2p.common.util.RSAUtil;
@@ -175,6 +177,8 @@ public class DepositoryRecordServiceImpl extends ServiceImpl<DepositoryRecordMap
             case "MODIFY_PROJECT":
                 depositoryResponse = depositoryApiAgent.modifyProject(serviceName, platformNo, signature, reqData);
                 break;
+            case "CONFIRM_REPAYMENT":
+                depositoryResponse = depositoryApiAgent.confirmRepayment(serviceName, platformNo, signature, reqData);
             default:
                 return depositoryResponse;
         }
@@ -281,4 +285,25 @@ public class DepositoryRecordServiceImpl extends ServiceImpl<DepositoryRecordMap
         return sendHttpGet("MODIFY_PROJECT", jsonString, depositoryRecord);
     }
 
+    @Override
+    public DepositoryResponseDTO<? extends DepositoryBaseResponse> confirmRepayment(RepaymentRequest repaymentRequest) {
+        String requestNo = repaymentRequest.getRequestNo();
+        try {
+            //构造交易记录
+            DepositoryRecord depositoryRecord = new DepositoryRecord(repaymentRequest.getRequestNo(),
+                    PreprocessBusinessTypeCode.REPAYMENT.getCode(), "Repayment", repaymentRequest.getId());
+            // 分布式事务幂等性实现
+            DepositoryResponseDTO<DepositoryBaseResponse> responseDTO = handleIdempotent(depositoryRecord);
+            if (responseDTO != null) {
+                return responseDTO;
+            }
+            // 获取最新交易记录
+            depositoryRecord = getOne(new QueryWrapper<DepositoryRecord>().lambda().eq(DepositoryRecord::getRequestNo, requestNo));
+            final String jsonString = JSON.toJSONString(repaymentRequest);
+            // 封装通用方法, 请求银行存管系统
+            return sendHttpGet("CONFIRM_REPAYMENT", jsonString, depositoryRecord);
+        } catch (Exception e) {
+            throw new BusinessException(DepositoryErrorCode.E_160101);
+        }
+    }
 }

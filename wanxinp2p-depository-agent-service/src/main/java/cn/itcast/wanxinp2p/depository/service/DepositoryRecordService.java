@@ -2,6 +2,7 @@ package cn.itcast.wanxinp2p.depository.service;
 
 import cn.itcast.wanxinp2p.api.consumer.model.ConsumerRequest;
 import cn.itcast.wanxinp2p.api.depository.model.*;
+import cn.itcast.wanxinp2p.api.repayment.model.RepaymentRequest;
 import cn.itcast.wanxinp2p.api.transaction.model.ProjectDTO;
 import cn.itcast.wanxinp2p.depository.entity.DepositoryRecord;
 import com.baomidou.mybatisplus.extension.service.IService;
@@ -56,4 +57,11 @@ public interface DepositoryRecordService extends IService<DepositoryRecord> {
      * @return
      */
     DepositoryResponseDTO<? extends DepositoryBaseResponse> modifyProjectStatus(ModifyProjectStatusDTO modifyProjectStatusDTO);
+
+    /**
+     * 还款确认
+     * @param repaymentRequest
+     * @return
+     */
+    DepositoryResponseDTO<? extends DepositoryBaseResponse> confirmRepayment(RepaymentRequest repaymentRequest);
 }

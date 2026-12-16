@@ -3,6 +3,7 @@ package cn.itcast.wanxinp2p.depository.controller;
 import cn.itcast.wanxinp2p.api.consumer.model.ConsumerRequest;
 import cn.itcast.wanxinp2p.api.depository.DepositoryAgentApi;
 import cn.itcast.wanxinp2p.api.depository.model.*;
+import cn.itcast.wanxinp2p.api.repayment.model.RepaymentRequest;
 import cn.itcast.wanxinp2p.api.transaction.model.ProjectDTO;
 import cn.itcast.wanxinp2p.common.domain.RestResponse;
 import cn.itcast.wanxinp2p.depository.service.DepositoryRecordService;
@@ -97,6 +98,17 @@ public class DepositoryAgentController implements DepositoryAgentApi {
     @PostMapping("l/modify-project-status")
     public RestResponse<String> modifyProjectStatus(@RequestBody ModifyProjectStatusDTO modifyProjectStatusDTO) {
         DepositoryResponseDTO<? extends DepositoryBaseResponse> depositoryResponse = depositoryRecordService.modifyProjectStatus(modifyProjectStatusDTO);
+        return getRestResponse(depositoryResponse);
+    }
+
+    @Override
+    @Operation(description = "确认还款", parameters = {
+            @Parameter(name = "repaymentRequest", description = "还款信息", required = true)
+    })
+    @PostMapping("l/confirm-repayment")
+    public RestResponse<String> confirmRepayment(@RequestBody RepaymentRequest repaymentRequest) {
+        DepositoryResponseDTO<? extends DepositoryBaseResponse> depositoryResponse =
+                depositoryRecordService.confirmRepayment(repaymentRequest);
         return getRestResponse(depositoryResponse);
     }
 
