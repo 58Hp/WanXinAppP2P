@@ -17,7 +17,7 @@ public interface DepositoryAgentApiAgent {
     @PostMapping("/l/user-auto-pre-transaction")
     RestResponse<String> userAutoPreTransaction(UserAutoPreTransactionRequest userAutoPreTransactionRequest);
 
-    @PostMapping("/depository-agent/l/confirm-repayment")
+    @PostMapping("/l/confirm-repayment")
     RestResponse<String> confirmRepayment(RepaymentRequest repaymentRequest);
 
 }
