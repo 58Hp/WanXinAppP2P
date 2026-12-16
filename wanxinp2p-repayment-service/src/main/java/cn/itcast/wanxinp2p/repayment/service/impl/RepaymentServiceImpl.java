@@ -1,11 +1,13 @@
 package cn.itcast.wanxinp2p.repayment.service.impl;
 
+import cn.itcast.wanxinp2p.api.depository.model.UserAutoPreTransactionRequest;
 import cn.itcast.wanxinp2p.api.repayment.model.ProjectWithTendersDTO;
 import cn.itcast.wanxinp2p.api.transaction.model.ProjectDTO;
 import cn.itcast.wanxinp2p.api.transaction.model.TenderDTO;
 import cn.itcast.wanxinp2p.common.domain.*;
 import cn.itcast.wanxinp2p.common.util.CodeNoUtil;
 import cn.itcast.wanxinp2p.common.util.DateUtil;
+import cn.itcast.wanxinp2p.repayment.agent.DepositoryAgentApiAgent;
 import cn.itcast.wanxinp2p.repayment.entity.ReceivablePlan;
 import cn.itcast.wanxinp2p.repayment.entity.RepaymentDetail;
 import cn.itcast.wanxinp2p.repayment.entity.RepaymentPlan;
@@ -39,6 +41,8 @@ public class RepaymentServiceImpl implements RepaymentService {
     private RepaymentPlanMapper repaymentPlanMapper;
     @Autowired
     private RepaymentDetailMapper repaymentDetailMapper;
+    @Autowired
+    private DepositoryAgentApiAgent depositoryAgentApiAgent;
 
     @Override
     @Transactional(rollbackFor = BusinessException.class)
@@ -196,9 +200,49 @@ public class RepaymentServiceImpl implements RepaymentService {
         repaymentPlanList.forEach(repaymentPlan -> {
             //生成还款明细（未同步）
             RepaymentDetail repaymentDetail = saveRepaymentDetail(repaymentPlan);
-            //未完待续...
-
+            //还款预处理
+            String preRequestNo = repaymentDetail.getRequestNo();
+            Boolean preRepaymentResult = preRepayment(repaymentPlan, preRequestNo);
+            if (preRepaymentResult) {
+                // 未完待续... ...
+            }
         });
     }
 
+    @Override
+    public Boolean preRepayment(RepaymentPlan repaymentPlan, String preRequestNo) {
+        // 1.构造请求数据
+        final UserAutoPreTransactionRequest userAutoPreTransactionRequest =
+                generateUserAutoPreTransactionRequest(repaymentPlan, preRequestNo);
+        // 2.请求存管代理服务
+        final RestResponse<String> restResponse = depositoryAgentApiAgent.userAutoPreTransaction(userAutoPreTransactionRequest);
+        // 3.返回结果
+        return DepositoryReturnCode.RETURN_CODE_00000.getCode().equals(restResponse.getResult());
+    }
+
+    /**
+     * 构造存管代理服务预处理请求数据
+     *
+     * @param repaymentPlan
+     * @param preRequestNo
+     * @return
+     */
+    private UserAutoPreTransactionRequest generateUserAutoPreTransactionRequest(RepaymentPlan repaymentPlan, String preRequestNo) {
+        // 构造请求数据
+        UserAutoPreTransactionRequest userAutoPreTransactionRequest = new UserAutoPreTransactionRequest();
+        // 冻结金额
+        userAutoPreTransactionRequest.setAmount(repaymentPlan.getAmount());
+        // 预处理业务类型
+        userAutoPreTransactionRequest.setBizType(PreprocessBusinessTypeCode.REPAYMENT.getCode());
+        // 标的号
+        userAutoPreTransactionRequest.setProjectNo(repaymentPlan.getProjectNo());
+        // 请求流水号
+        userAutoPreTransactionRequest.setRequestNo(preRequestNo);
+        // 标的用户编码
+        userAutoPreTransactionRequest.setUserNo(repaymentPlan.getUserNo());
+        // 关联业务实体标识
+        userAutoPreTransactionRequest.setId(repaymentPlan.getId());
+        // 返回结果
+        return userAutoPreTransactionRequest;
+    }
 }
