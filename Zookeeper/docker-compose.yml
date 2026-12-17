@@ -1,0 +1,21 @@
+# ZooKeeper（用于 Elastic-Job 分片调度协调）
+#
+# 端口：2181
+# 用法：在本目录下执行 docker compose up -d
+services:
+  zookeeper:
+    image: zookeeper:3.8
+    container_name: zookeeper
+    restart: always
+    ports:
+      - "2181:2181"
+    environment:
+      TZ: Asia/Shanghai
+    volumes:
+      - ./data:/data
+      - ./datalog:/datalog
+    healthcheck:
+      test: ["CMD", "zkServer.sh", "status"]
+      interval: 10s
+      timeout: 5s
+      retries: 20

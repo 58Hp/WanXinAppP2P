@@ -10,4 +10,11 @@
         AND REPAYMENT_STATUS = '0'
     </select>
 
+    <select id="selectDueRepaymentWithSharding" resultType="cn.itcast.wanxinp2p.repayment.entity.RepaymentPlan">
+        SELECT *
+        FROM repayment_plan
+        WHERE DATE_FORMAT(SHOULD_REPAYMENT_DATE, '%Y-%m-%d') = #{date}
+          AND REPAYMENT_STATUS = '0'
+          AND MOD(number_of_periods, #{shardingCount}) = #{shardingItem}
+    </select>
 </mapper>

@@ -21,7 +21,7 @@ public interface RepaymentService {
      * @param date 格式为：yyyy-MM-dd
      * @return
      */
-    List<RepaymentPlan> selectDueRepayment(String date);
+    List<RepaymentPlan> selectDueRepayment(String date, int shardingCount, int shardingItem);
 
     /**
      * 根据还款计划生成还款明细并保存
@@ -33,7 +33,7 @@ public interface RepaymentService {
     /**
      * 执行还款
      */
-    void executeRepayment(String date);
+    void executeRepayment(String date, int shardingCount, int shardingItem);
 
     /**
      * 还款预处理：冻结借款人应还金额

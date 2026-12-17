@@ -168,8 +168,8 @@ public class RepaymentServiceImpl implements RepaymentService {
     }
 
     @Override
-    public List<RepaymentPlan> selectDueRepayment(String date) {
-        return repaymentPlanMapper.selectDueRepayment(date);
+    public List<RepaymentPlan> selectDueRepayment(String date, int shardingCount, int shardingItem) {
+        return repaymentPlanMapper.selectDueRepaymentWithSharding(date, shardingCount, shardingItem);
     }
 
 
@@ -198,9 +198,10 @@ public class RepaymentServiceImpl implements RepaymentService {
 
     @Override
     @Transactional
-    public void executeRepayment(String date) {
+    public void executeRepayment(String date, int shardingCount, int shardingItem) {
         //查询所有到期的还款计划
-        List<RepaymentPlan> repaymentPlanList = selectDueRepayment(date);
+        List<RepaymentPlan> repaymentPlanList = selectDueRepayment(date, shardingCount, shardingItem);
+        log.info("selectDueRepayment repaymentPlanList.num:{}", repaymentPlanList.size());
         for (RepaymentPlan repaymentPlan : repaymentPlanList) {//生成还款明细（未同步）
             RepaymentDetail repaymentDetail = saveRepaymentDetail(repaymentPlan);
             //还款预处理

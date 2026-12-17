@@ -31,7 +31,7 @@ public class RepaymentController implements RepaymentApi {
     @Operation(summary = "测试用户还款")
     @GetMapping("/execute-repayment/{date}")
     public void testExecuteRepayment(@PathVariable String date) {
-        repaymentService.executeRepayment(date);
+        repaymentService.executeRepayment(date, 1, 1);
     }
 
 }
