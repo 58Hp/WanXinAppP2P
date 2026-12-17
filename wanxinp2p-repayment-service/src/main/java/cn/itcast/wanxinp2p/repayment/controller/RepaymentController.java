@@ -34,4 +34,10 @@ public class RepaymentController implements RepaymentApi {
         repaymentService.executeRepayment(date, 1, 1);
     }
 
+    @Operation(summary = "测试还款短信提醒")
+    @GetMapping("/repayment-notify/{date}")
+    public void testRepaymentNotify(@PathVariable String date) {
+        repaymentService.sendRepaymentNotify(date);
+    }
+
 }

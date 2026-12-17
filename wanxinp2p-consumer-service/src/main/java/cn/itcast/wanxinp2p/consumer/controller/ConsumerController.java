@@ -88,4 +88,13 @@ public class ConsumerController implements ConsumerApi {
         return consumerService.getMyBalance(consumerDTO.getUserNo());
     }
 
+    @Override
+    @Operation(summary = "获取借款人用户信息-供微服务访问", parameters = {
+            @Parameter(name = "id", description = "用户标识", required = true)
+    })
+    @GetMapping("/l/borrowers/{id}")
+    public RestResponse<BorrowerDTO> getBorrowerMobile(@PathVariable Long id) {
+        return RestResponse.success(consumerService.getBorrower(id));
+    }
+
 }
