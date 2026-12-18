@@ -52,6 +52,8 @@
 
 - **Log4j2**（日志）：各服务 `log4j2-dev.xml`，控制台 + 异步滚动文件双输出，mapper 包 DEBUG 打印 SQL。
 
+- **Elastic-Job 3.0.4 + ZooKeeper**（分布式调度）：交易中心用 Elastic-Job 做定时任务（分片调度），ZooKeeper 负责协调（分片分配、失效转移）。ZooKeeper 通过 `Zookeeper/docker-compose.yml` 部署（端口 2181）。
+
 ## 模块结构
 
 | 模块 | 职责 |
@@ -66,6 +68,7 @@
 | `wanxinp2p-transaction-service` | 交易中心：发标 / 投标 / 债权转让（ShardingSphere 分库分表） |
 | `wanxindepository` | 存管系统（模拟银行存管，独立部署，发送存管通知消息） |
 | `wanxinp2p-content-search-service` | 内容检索服务：Elasticsearch 检索标的 |
+| `wanxinp2p-repayment-service` | 还款服务：还款计划生成、到期还款执行（冻结 → 转账） |
 | `wanxinp2p-front-consumer` | C 端前端（uni-app，以 H5 为主） |
 | `wanxinp2p-front-manager` | 管理后台前端 |
 
@@ -80,6 +83,7 @@
 | Elasticsearch | 8.x | 9200，索引 `wanxinp2p_project` |
 | Logstash | 9.5.4 | MySQL → ES 增量同步 |
 | RocketMQ | — | 存管通知消息 `TP_GATEWAY_NOTIFY` |
+| ZooKeeper | 3.8 | Docker，Elastic-Job 协调，端口 2181 |
 
 ## 迁移升级记录
 
@@ -115,6 +119,9 @@
 - **分布式事务**：Seata 2.0.0（AT 模式）+ Nacos 注册，用户注册（Consumer 与 Account 双写）标注 `@GlobalTransactional`，各参与方库维护 `undo_log` 表。
 - **新增模块升级**：`wanxinp2p-depository-agent-service`（存管代理服务）同步升级到 Boot 3 + Nacos + springdoc + MyBatis-Plus 3.5.x，并补全缺失的 api 契约与 DTO。
 - **前端适配**：登录页由密码模式改为短信扩展授权，token 接口返回统一 `code/msg` 格式。
+- **还款服务升级接入**：`wanxinp2p-repayment-service` 从 Boot 2 升级到 Boot 3（Eureka/Hystrix/Apollo → Nacos，springfox → springdoc），补全 `RepaymentApi` / `ProjectWithTendersDTO`，接入父 pom 与网关路由 `/repayment/**`。
+- **配置统一 YAML**：所有子模块的 `application.properties` 统一迁移为 `application.yml`。
+- **分布式调度接入**：交易中心接入 Elastic-Job 3.0.4 + ZooKeeper（分片定时任务），ZooKeeper 用 docker-compose 部署。
 
 ## 注意事项 / 踩坑记录
 
@@ -124,3 +131,6 @@
 4. **Logstash 9.x 字段小写**：ES 映射与实体按小写对齐；`lowercase_columns` 已移除。
 5. **CORS 只留网关一层**：网关 Spring Security `.cors()` 处理，其它服务不要再加，避免重复 `Access-Control-Allow-Origin`。
 6. **刷新请求不带 Bearer**：token 端点走 client_id/secret 认证，带过期 JWT 会被网关先拒（401 invalid_token）。
+7. **ANTLR 版本冲突**：Seata 传递引入 ANTLR 4.8，与 ShardingSphere 5.5 需要的 4.10.1 冲突（`InvalidClassException`）。父 pom 已统一 `antlr4-runtime:4.10.1`，并在 transaction-service 从 Seata 排除旧版。
+8. **Seata AT + 分库分表**：① `client.rm.table-meta-check-enable=false`（逻辑表名在物理库不存在）；② `undo_log` 表每个物理库都要建；③ 分片键不能出现在 UPDATE 的 SET 里，用 `@TableField(updateStrategy = FieldStrategy.NEVER)`。
+9. **还款服务 mapper-locations**：自定义 SQL 需配 `mybatis-plus.mapper-locations=classpath*:mybatis/*.xml`，否则报 `Invalid bound statement`。
