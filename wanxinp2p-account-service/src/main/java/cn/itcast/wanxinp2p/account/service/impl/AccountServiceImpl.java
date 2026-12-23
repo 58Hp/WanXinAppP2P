@@ -41,7 +41,9 @@ public class AccountServiceImpl extends ServiceImpl<AccountMapper, Account> impl
     @Override
     public Integer checkMobile(String mobile, String key, String code) {
         // 校验验证码
-        smsService.verifySmsCode(key,code);
+        if(smsEnable){
+            smsService.verifySmsCode(key,code);
+        }
         // 用户是否存在
         LambdaQueryWrapper<Account> wrapper=new LambdaQueryWrapper<>();
         wrapper.eq(Account::getMobile,mobile);
