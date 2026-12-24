@@ -1,0 +1,13 @@
+# WireMock（用于 mock 存管代理服务，隔离 transaction 服务的投标压测）
+#
+# 端口：8089
+# 用法：在本目录下执行 docker compose up -d
+services:
+  wiremock:
+    image: wiremock/wiremock:3.3.1
+    container_name: wiremock
+    restart: always
+    ports:
+      - "8089:8080"
+    volumes:
+      - ./mappings:/home/wiremock/mappings

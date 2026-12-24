@@ -1,0 +1,29 @@
+{
+  "request": {
+    "method": "GET",
+    "urlPathPattern": "/depository-agent/l/balances/[^/]+"
+  },
+  "response": {
+    "status": 200,
+    "delayDistribution": {
+      "type": "uniform",
+      "lower": 30,
+      "upper": 150
+    },
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "jsonBody": {
+      "code": 0,
+      "msg": "",
+      "result": {
+        "consumerId": 1,
+        "userNo": "1",
+        "changeType": 1,
+        "freezeAmount": 0,
+        "balance": 10000000,
+        "appCode": "wanxinp2p"
+      }
+    }
+  }
+}
