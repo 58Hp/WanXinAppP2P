@@ -1,8 +1,9 @@
 # ShardingSphere-JDBC 分库分表 + 读写分离配置（transaction 交易中心）
 # 分片：2 库（p2p_transaction_0/1） × 每库 2 表（_0/_1）= 4 分片
-#   - 库分片：% 2（bit0）→ ds_0/ds_1
-#   - 表分片：(值 >> 1) % 2（bit1）→ _0/_1
-#   库、表用不同的 bit 去相关化，让 4 张表都能落到数据（原来库表都用 %2 是绑定的，只有 2 张表在用）
+#   - 库分片：(值 >> 22) % 2（时间戳 bit0）→ ds_0/ds_1
+#   - 表分片：(值 >> 23) % 2（时间戳 bit1）→ _0/_1
+#   雪花 ID 低位是"每毫秒重置的自增序列"，分布不均；右移 22 位跳过 sequence+workerId，
+#   用时间戳低位分片（时间戳每毫秒 +1，低位均匀），保证 4 张表均匀分布，与并发无关
 # 读写分离：每库一主一从，主库 3307 写、从库 3308 读
 dataSources:
   write_ds_0:
@@ -76,27 +77,27 @@ rules:
       project-db-inline:
         type: INLINE
         props:
-          algorithm-expression: ds_${ID % 2}
+          algorithm-expression: ds_${(ID >> 22) % 2}
       project-table-inline:
         type: INLINE
         props:
-          algorithm-expression: project_${(ID >> 1) % 2}
+          algorithm-expression: project_${(ID >> 23) % 2}
       tender-db-inline:
         type: INLINE
         props:
-          algorithm-expression: ds_${PROJECT_ID % 2}
+          algorithm-expression: ds_${(PROJECT_ID >> 22) % 2}
       tender-table-inline:
         type: INLINE
         props:
-          algorithm-expression: tender_${(PROJECT_ID >> 1) % 2}
+          algorithm-expression: tender_${(PROJECT_ID >> 23) % 2}
       claim-db-inline:
         type: INLINE
         props:
-          algorithm-expression: ds_${CONSUMER_ID % 2}
+          algorithm-expression: ds_${(CONSUMER_ID >> 22) % 2}
       claim-table-inline:
         type: INLINE
         props:
-          algorithm-expression: claim_${(CONSUMER_ID >> 1) % 2}
+          algorithm-expression: claim_${(CONSUMER_ID >> 23) % 2}
     keyGenerators:
       snowflake:
         type: SNOWFLAKE

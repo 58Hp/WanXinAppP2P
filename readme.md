@@ -44,7 +44,7 @@
 
 ### 数据存储与中间件
 
-- **ShardingSphere-JDBC 5.5.1**（分库分表 + 读写分离）：交易中心对 project / tender / claim 三张表分片，每表 2 库 × 2 表 = 4 分片。库表用不同 bit 去相关化（库 `% 2`，表 `(值 >> 1) % 2`），让 4 张表都能落到数据；主键雪花算法；MySQL 一主一从读写分离（3307 写 / 3308 读）。
+- **ShardingSphere-JDBC 5.5.1**（分库分表 + 读写分离）：交易中心对 project / tender / claim 三张表分片，每表 2 库 × 2 表 = 4 分片。库表用不同 bit 去相关化（库 `(值 >> 22) % 2`，表 `(值 >> 23) % 2`，即用雪花 ID 的**时间戳低位**分片，避开分布不均的序列位）；主键雪花算法；MySQL 一主一从读写分离（3307 写 / 3308 读）。
 
 - **Spring Data Elasticsearch 5.2 + ES 8.x**（检索）：content-search-service 检索标的，索引 `wanxinp2p_project`（IK 分词），由 Logstash 9.5.4 从 MySQL 增量同步（字段名小写对齐）。
 
@@ -134,3 +134,5 @@
 7. **ANTLR 版本冲突**：Seata 传递引入 ANTLR 4.8，与 ShardingSphere 5.5 需要的 4.10.1 冲突（`InvalidClassException`）。父 pom 已统一 `antlr4-runtime:4.10.1`，并在 transaction-service 从 Seata 排除旧版。
 8. **Seata AT + 分库分表**：① `client.rm.table-meta-check-enable=false`（逻辑表名在物理库不存在）；② `undo_log` 表每个物理库都要建；③ 分片键不能出现在 UPDATE 的 SET 里，用 `@TableField(updateStrategy = FieldStrategy.NEVER)`。
 9. **还款服务 mapper-locations**：自定义 SQL 需配 `mybatis-plus.mapper-locations=classpath*:mybatis/*.xml`，否则报 `Invalid bound statement`。
+10. **雪花 ID 低位分布不均**：雪花 ID 最低 12 位是「每毫秒重置的自增序列」，分布不均，直接用 `% 2` 分片会数据倾斜。应右移 22 位跳过 sequence+workerId，用**时间戳低位**分片（`(值 >> 22) % 2` / `(值 >> 23) % 2`）——时间戳每毫秒 +1，低位均匀，且与并发无关。
+11. **改分片算法后老数据会找不到**：分片表达式一变，老数据还按旧算法落在旧表，按新算法查询会路由到错误的表。改算法后要么清空分片表重来，要么写脚本按新算法迁移老数据。
