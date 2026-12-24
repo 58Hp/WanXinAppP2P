@@ -11,6 +11,13 @@ spring:
         server-addr: 127.0.0.1:8848
       config:
         server-addr: 127.0.0.1:8848
+    # ==== WireMock 存管 mock：投标压测时取消下面 5 行注释，把存管调用指向本地 WireMock（8089）====
+#      openfeign:
+#        client:
+#          config:
+#            depository-agent-service:
+#              url: http://127.0.0.1:8089
+    # =======================================================================================
   # 数据库连接（走 ShardingSphere 分库分表）
   datasource:
     driver-class-name: org.apache.shardingsphere.driver.ShardingSphereDriver
